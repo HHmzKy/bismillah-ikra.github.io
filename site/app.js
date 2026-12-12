@@ -650,7 +650,9 @@
       const title=isExtraSet()?'Ek sorular':'Haftalara göre sorular';
       const back=inExtraQuestions()?backLink('#sorular/ek-sorular','Ek sorulara dön'):isExtraSet()?backLink(practiceHref('academy',catalogId()),'Ana sorulara dön'):'';
       const groupLabel=D.topicLabel?'başlık':'hafta';
-      main.innerHTML=back+heading(courseTitle(false),title,`${D.questions.length} soru · ${D.topics.length} ${groupLabel}`)+studyControls()+weekCards();
+      // Güncel Fıkhi Problemler'de 14. hafta iptal; hafta sayısı gösterilmez.
+      const weekCount=catalogId()==='guncel-fikhi-problemler'?'':` · ${D.topics.length} ${groupLabel}`;
+      main.innerHTML=back+heading(courseTitle(false),title,`${D.questions.length} soru${weekCount}`)+studyControls()+weekCards();
       return;
     }
     main.innerHTML=heading('AKADEMİ','Konu anlatımları','Ders anlatımlarını oku ve pekiştirme sorularıyla çalış.')+studyControls()+`<div class="lesson-grid">${D.topics.map((t,i)=>`<section class="lesson-card"><div class="meta-line"><span class="eyebrow lesson-number">${lessonLabel(i)}</span><span class="tag">${D.questions.filter(q=>q.topic===t.id).length} soru</span></div><h2>${t.name}</h2><small>${t.subtitle}</small><p>${rich(t.summary)}</p><a class="secondary" href="${practiceHref('lesson/'+t.id)}">Konuyu öğren ${icon('arrow')}</a></section>`).join('')}</div>`;

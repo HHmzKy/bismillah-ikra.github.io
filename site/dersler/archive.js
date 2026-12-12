@@ -87,7 +87,7 @@
   function showFolder(course, folder) {
     const records = forFolder(course, folder);
     const switches = availableFolders(course).map(([key, value]) =>
-      `<a href="${courseUrl(course, key)}"${key === folder ? ' aria-current="page"' : ''}>${icon(value.icon)}<span>${value.title}${fileListState === 'ready' ? ` <span class="switcher-count">· ${forFolder(course, key).length}</span>` : ''}</span></a>`).join('');
+      `<a href="${courseUrl(course, key)}"${key === folder ? ' aria-current="page"' : ''}>${icon(value.icon)}<span>${value.title}${fileListState === 'ready' && course !== 'guncel-fikhi-problemler' ? ` <span class="switcher-count">· ${forFolder(course, key).length}</span>` : ''}</span></a>`).join('');
     const rows = records.map(record => `
       <div class="file" role="listitem">
         <span class="file-icon">PDF</span>

@@ -734,6 +734,10 @@ test('Ana ve ek soru havuzları ile çözüm kayıtları ayrıdır',()=>{
   const four='ders/din-bilim-iliskisi-4-sikli/';
   h.nav('academy');
   assert.match(h.html(),/250 soru · 14 hafta/);
+  const guncel=harness(published,fakeStorage(),true);
+  guncel.nav('ders/guncel-fikhi-problemler/academy');
+  assert.match(guncel.html(),/260 soru</);
+  assert.doesNotMatch(guncel.html(),/14 hafta/);
   assert.doesNotMatch(h.node('nav').innerHTML,/<span>Ek sorular<\/span>/);
   assert.doesNotMatch(h.node('nav').innerHTML,/4 şıklı|5 şıklı/);
   h.app.actions.bookmark(published.questions[0].id);
