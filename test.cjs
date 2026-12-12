@@ -84,7 +84,7 @@ function harness(data=D,localStorage=fakeStorage(),withImportedCourses=false,wit
     classList:{add(){},remove(){}},setAttribute(k,v){this.attrs[k]=v},focus(){},addEventListener(k,fn){this[k]=fn},showModal(){this.open=true},close(){this.open=false}});
   const document={hidden:false,getElementById:node,querySelector:()=>null,documentElement:{dataset:{}},addEventListener:(k,fn)=>events[k]=fn};
   const window={document,localStorage,scrollTo(){},addEventListener:(k,fn)=>winEvents[k]=fn};
-  const location={get hash(){return hash},set hash(v){hash=v.startsWith('#')?v:'#'+v}};
+  const location={get hash(){return hash},set hash(v){hash=v.startsWith('#')?v:'#'+v},replace(v){this.hash=v}};
   class Clock extends Date{static now(){return now;}}
   const ctx=vm.createContext({window,document,localStorage,location,Date:Clock,console,setTimeout:()=>0,clearTimeout(){},setInterval:fn=>intervals.push(fn)});
   window.MUSKAM_DATA=JSON.parse(JSON.stringify(data));
@@ -1154,6 +1154,26 @@ test('İslam Ticaret Hukuku ana sınav seti 211 soruyu, önceki haftalar ek soru
   assert.equal(set.questions[0].correct,2);
   assert.equal(set.questions[210].number,211);
   assert.ok(fs.existsSync('site/sinav-sorulari/Islam Ticaret Hukuku Tam Set.docx'));
+});
+test('İslam Ticaret Hukuku Din-Bilim gibi açılır, haftalık ve Akademi bölümü yoktur',()=>{
+  const h=harness(published,fakeStorage(),true),id='islam-ticaret-hukuku';
+  const set=h.window.PAYLASIM_COURSE_DATA[id];
+  for(const path of ['sorular/'+id,'ders/'+id+'/academy','ders/'+id+'/lesson/sinav-hazirligi']){
+    h.nav(path);h.flush();
+    assert.match(h.html(),/Tüm sorular/,path);
+    assert.match(h.html(),/Sınav için bu sorulardan sorumluyuz/,path);
+  }
+  const nav=h.node('nav').innerHTML;
+  assert.doesNotMatch(nav,/Akademi|Haftalara göre/);
+  for(const label of ['Tek tek soru çöz','Deneme sınavı','Tüm sorular','Yanlışlarım','Tekrar defterim','Başarı analizi'])assert.ok(nav.includes(label),label);
+  h.nav('ders/'+id+'/exam');
+  assert.doesNotMatch(h.html(),/exam-topic/);
+  h.nav('ders/'+id+'/quick');h.flush();
+  assert.equal(h.app.getRun().ids.length,211);
+  assert.ok(h.app.getRun().ids.every(q=>set.questions.some(item=>item.id===q)));
+  h.app.actions.answer(String((set.questions[0].correct+1)%4));
+  h.nav('ders/'+id+'/analysis');
+  assert.doesNotMatch(h.html(),/lesson\/sinav-hazirligi|Öğren →/);
 });
 test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>{
   const os=require('node:os'),path=require('node:path'),child=require('node:child_process');

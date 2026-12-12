@@ -315,7 +315,7 @@
   const practiceHref=(path,id=activeCourse)=>'#'+practicePath(path,id);
   function navigate(path){location.hash=practicePath(path);}
   const hasCourseQuestions=id=>Object.hasOwn(datasets,id)&&datasets[id].questions.length>0;
-  const coursePath=id=>hasCourseQuestions(id)?practicePath('academy',id):`sorular/${id}`;
+  const coursePath=id=>hasCourseQuestions(id)?practicePath(datasets[id].noAcademy?'bank':'academy',id):`sorular/${id}`;
   function courseCount(id){
     if(!hasCourseQuestions(id))return 'Soru seti henüz yok';
     const count=`${datasets[id].questions.length} soru`;
@@ -374,6 +374,7 @@
       const wrongCount=wrongIds(mainSet,mainProgress).length;
       const courseNav=navItems.flatMap(item=>{
         if(inExtraQuestions()&&item[0]==='academy')return [['academy','book','Ek soru başlıkları']];
+        if(mainSet.noAcademy&&item[0]==='academy')return [];
         if(navCourse==='ornek-hadis-metinleri'&&item[0]==='exam')return [item,['sinav-hazirligi','exam','Sınava hazırlık']];
         return [item];
       });
@@ -909,7 +910,7 @@
       `<form class="panel exam-setup" id="exam-form">
         <h2>Denemeni oluştur</h2>
         ${inPreparation()||inExtraQuestions()||extraListedElsewhere(activeCourse)?'':`<fieldset class="bank-sources"><legend>Soru türü</legend><label><input type="checkbox" name="exam-source" value="main"${examSources.has('main')?' checked':''}> Ana sorular</label><label><input type="checkbox" name="exam-source" value="extra"${examSources.has('extra')?' checked':''}${listsExtras(activeCourse)?'':' disabled'}> Ek sorular</label>${activeCourse==='ornek-hadis-metinleri'?`<label><input type="checkbox" name="exam-source" value="preparation"${examSources.has('preparation')?' checked':''}> Sınava hazırlık soruları</label>`:''}</fieldset>`}
-        ${examSources.has('main')?(D.weekly?D.topicLabel?weekPicker('exam',examWeeks,'Tüm başlıkları dahil et',D.topics,'Başlık seç'):weekPicker('exam',examWeeks,'Tüm haftaları dahil et'):`<label class="form-field exam-field">${weekOrTopic}<select id="exam-topic">${topicOptions(examConfig.topic)}</select></label>`):''}
+        ${examSources.has('main')?(D.weekly?D.topicLabel?weekPicker('exam',examWeeks,'Tüm başlıkları dahil et',D.topics,'Başlık seç'):weekPicker('exam',examWeeks,'Tüm haftaları dahil et'):D.noAcademy?'':`<label class="form-field exam-field">${weekOrTopic}<select id="exam-topic">${topicOptions(examConfig.topic)}</select></label>`):''}
         ${examSources.has('extra')&&listsExtras(activeCourse)?weekPicker('exam-extra',examExtraTopics,'Tüm ek başlıkları dahil et',datasets[extraSetsByCourse.get(activeCourse)].topics,'Ek soru başlığı seç'):''}
         ${examSources.has('preparation')&&activeCourse==='ornek-hadis-metinleri'?weekPicker('exam-prep',examPrepWeeks,'Tüm hazırlık haftalarını dahil et',[...(window.EXAM_PREPARATION_WEEKS||[]).map(w=>({id:'prep:'+w.week,name:w.week+'. Hafta'})),...(datasets[extraSetsByCourse.get(activeCourse)]?.topics||[]).map(t=>({id:'extra:'+t.id,name:t.name}))],'Hazırlık haftası seç'):''}
         <div class="form-grid exam-fields">
@@ -932,7 +933,7 @@
         <button class="primary" id="exam-start" type="submit"${count?'':' disabled'}>Denemeyi başlat</button>
       </form>`;
   }
-  function topicTable(byTopic){return `<div class="table-scroll"><table><thead><tr><th scope="col">${weekOrTopic}</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Boş</th><th scope="col">Başarı</th></tr></thead><tbody>${Object.entries(byTopic).map(([id,g])=>`<tr><td><a href="${practiceHref(id.startsWith('prep:')?'sinav-hazirligi':id.startsWith('extra:')?'bank':'lesson/'+id)}">${esc(topics[id]?.name||id)}</a></td><td>${g.correct}</td><td>${g.wrong}</td><td>${g.blank}</td><td>${Math.round(g.correct/g.total*100)}%<div class="bar-track"><div class="bar-fill" style="width:${g.correct/g.total*100}%"></div></div></td></tr>`).join('')}</tbody></table></div>`;}
+  function topicTable(byTopic){return `<div class="table-scroll"><table><thead><tr><th scope="col">${weekOrTopic}</th><th scope="col">Doğru</th><th scope="col">Yanlış</th><th scope="col">Boş</th><th scope="col">Başarı</th></tr></thead><tbody>${Object.entries(byTopic).map(([id,g])=>`<tr><td><a href="${practiceHref(id.startsWith('prep:')?'sinav-hazirligi':id.startsWith('extra:')||D.noAcademy?'bank':'lesson/'+id)}">${esc(topics[id]?.name||id)}</a></td><td>${g.correct}</td><td>${g.wrong}</td><td>${g.blank}</td><td>${Math.round(g.correct/g.total*100)}%<div class="bar-track"><div class="bar-fill" style="width:${g.correct/g.total*100}%"></div></div></td></tr>`).join('')}</tbody></table></div>`;}
   function result(){if(!run?.finished)return navigate(run?'run':'academy');const r=M.score(run,lookup),wrongs=run.ids.filter(id=>Object.hasOwn(run.answers,id)&&run.answers[id]!==lookup[id].correct);
     main.innerHTML=`<div class="result-heading"><div>${heading(courseTitle(),run.type==='exam'?'Deneme sonucu':'Çalışma sonucu',`${r.total} soruluk ${run.type==='exam'?'deneme':run.type==='reinforce'?'pekiştirme':'çalışma'} tamamlandı.`)}</div><div class="score-big">${r.percent}<small> / 100</small></div></div>`+
       stats([[r.correct,'Doğru'],[r.wrong,'Yanlış'],[r.blank,'Boş'],[time(r.time),'Toplam oturum süresi']])+`<div class="actions">${btn('Tüm cevapları incele','review','','secondary')}${wrongs.length?btn('Yanlışları yeniden çöz','run-wrongs'):''}<a href="${practiceHref('exam')}" class="secondary">Yeni deneme oluştur</a>${backLink('#home','Ana sayfaya dön')}</div>
@@ -949,7 +950,7 @@
     const weak=Object.entries(byTopic).filter(([,g])=>g.wrong).sort((a,b)=>b[1].wrong/b[1].total-a[1].wrong/a[1].total);
     main.innerHTML=heading('BAŞARI ANALİZİ','Nerede ilerledin, nerede durmalısın?','Son cevapların ve tüm çözüm denemelerin ayrı hesaplanır.')+
       stats([[`${Math.round(correct/(attempts||1)*100)}%`,'Tüm denemelerde doğruluk'],[records.length,'Çözülen farklı ana soru'],[attempts,'Toplam çözüm denemesi'],[timedAttempts?time(totalTime/timedAttempts):'—','Ortalama çözüm süresi']])+
-      `<section class="panel"><h3>${weekOrTopic} bazında son cevaplar</h3>${topicTable(byTopic)}</section><div class="home-bottom"><section class="panel"><h3>Çalışma önerileri</h3>${weak.length?weak.map(([id,g])=>`<div class="topic-row"><div><strong>${topics[id].name}</strong><p class="small-copy">${g.total} çözülmüş soruda ${g.wrong} son yanlış cevap. ${g.total<3?'Bu konu için veri henüz sınırlı.':''}</p></div><a class="text-button" href="${practiceHref('lesson/'+id)}">Öğren →</a></div>`).join(''):'<p class="small-copy">Çözdüğün soruların son cevaplarında yanlış yok. Henüz çözmediğin konuları inceleyebilirsin.</p>'}<div class="notice">Bu öneriler çözüm kayıtlarına dayanır; akademik yeterlilik teşhisi değildir.</div></section>
+      `<section class="panel"><h3>${weekOrTopic} bazında son cevaplar</h3>${topicTable(byTopic)}</section><div class="home-bottom"><section class="panel"><h3>Çalışma önerileri</h3>${weak.length?weak.map(([id,g])=>`<div class="topic-row"><div><strong>${topics[id].name}</strong><p class="small-copy">${g.total} çözülmüş soruda ${g.wrong} son yanlış cevap. ${g.total<3?'Bu konu için veri henüz sınırlı.':''}</p></div>${D.noAcademy?'':`<a class="text-button" href="${practiceHref('lesson/'+id)}">Öğren →</a>`}</div>`).join(''):'<p class="small-copy">Çözdüğün soruların son cevaplarında yanlış yok. Henüz çözmediğin konuları inceleyebilirsin.</p>'}<div class="notice">Bu öneriler çözüm kayıtlarına dayanır; akademik yeterlilik teşhisi değildir.</div></section>
       <section class="panel"><h3>En uzun süren son çözümler</h3>${timedLast.length?timedLast.map(q=>`<div class="history-row"><span>${q.id} · ${q.topicName}</span><strong>${time(state.records[q.id].lastTime)}</strong></div>`).join(''):'<p class="small-copy">Henüz süresi ölçülen son çözüm yok.</p>'}</section></div>
       <section class="panel" style="margin-top:25px"><h3>Son çalışmalar</h3>${state.history.length?state.history.map((h,index)=>({h,index})).reverse().map(({h,index})=>`<div class="history-row"><span>${date(h.at)} · ${h.type==='exam'?'Deneme':h.type==='reinforce'?'Pekiştirme':'Sırayla çözüm'} · ${h.total} soru</span><strong>${h.correct} doğru · ${h.wrong} yanlış · ${h.blank} boş · %${h.percent}</strong>${Array.isArray(h.ids)&&h.answers?btn('İncele','view-history',String(index),'text-button'):''}${btn('Sil','remove-history',String(index),'text-button')}</div>`).join(''):'<p class="small-copy">Tek tek çözdüğün sorular analizde görünür. Çalışmayı bitirdiğinde oturum sonucu da bu listeye eklenir.</p>'}</section>`;
   }
@@ -1068,6 +1069,7 @@
       else if(run?.type==='exam'&&!run.finished)main.innerHTML=heading(courseTitle(),'Tek tek soru çöz')+`<section class="panel"><p>Devam eden bir denemen var. İstersen denemene dönebilir veya soruları liste üzerinden çözebilirsin.</p><div class="actions">${btn('Denemeye devam et','resume')} <a class="secondary" href="${practiceHref('bank')}">Soruları listele</a> ${btn('Yeni çalışma başlat','start-quick-anyway','','secondary')}</div></section>`;
       else if(run&&!run.finished)navigate('run');else start('quick',D.questions.map(q=>q.id));
     }
+    else if(D.noAcademy&&(page==='academy'||page==='lesson')){location.replace(practiceHref('bank'));return;}
     else if(page==='academy')academy();else if(page==='lesson')lesson(id);else if(page==='bank'||page==='about')bank();
     else if(page==='sinav-hazirligi'){if(inPreparation())academy();else sinavHazirligi();}
     else if(page==='extras'){if(inPreparation())chooseCourse('ek-sorular');else main.innerHTML=emptyContent(courseTitle(false),'Ek sorular','Bu ders için henüz ek soru eklenmedi.');}
