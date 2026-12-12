@@ -42,13 +42,16 @@
   // İslam Ticaret Hukuku'nun önceki haftalık soruları da Ek sorular listesinde ayrı set olarak durur.
   const islamExtraId='islam-ticaret-hukuku-ek';
   if(datasets[islamExtraId]?.questions.length)extraQuestionSets.set(islamExtraId,'İslam Ticaret Hukuku');
+  // Örnek Hadis Metinleri'nin sınav tarzına uymayan önceki haftalık soruları da Ek sorular listesinde durur.
+  const ornekHadisExtraId='ornek-hadis-metinleri-ek';
+  if(datasets[ornekHadisExtraId]?.questions.length)extraQuestionSets.set(ornekHadisExtraId,'Örnek Hadis Metinleri');
   const courseQuestions=dataset=>[...dataset.questions,...dataset.reinforcement];
   const inPreparation=()=>!!preparation&&activeCourse===defaultCourse;
   const listsExtras=id=>extraSetsByCourse.has(id)&&!prepExtraCourses.has(id);
   // Ek sorusu Ek sorular listesinde ayrı set olan dersin Tüm sorular ve Sınav ekranında ek kaynak seçeneği gösterilmez.
   const extraListedElsewhere=id=>[...extraQuestionSets.keys()].some(setId=>datasets[setId]?.parentCourse===id);
-  // Bu derslerin ek soru seti Ek sorular yerine Sınava hazırlık sayfasında gösterilir.
-  const prepExtraCourses=new Set(['ornek-hadis-metinleri']);
+  // Ek soru seti Ek sorular listesi yerine ders içinde gösterilen dersler.
+  const prepExtraCourses=new Set();
   const extraSetsByCourse=new Map();
   for(const [id,set] of Object.entries(datasets)){
     if(courseById.has(set.parentCourse)&&set.questions.length&&!extraQuestionSets.has(id))extraSetsByCourse.set(set.parentCourse,id);
@@ -89,11 +92,6 @@
       const label=prepExtraCourses.has(activeCourse)?'Sınava hazırlık · ':'Ek sorular · ';
       for(const t of extra.topics)topics['extra:'+t.id]={...t,id:'extra:'+t.id,name:label+t.name};
       for(const q of extra.questions)lookup['extra:'+q.id]={...q,id:'extra:'+q.id,originalId:q.id,owner:extraId,topic:'extra:'+q.topic,topicName:label+(extra.topics.find(t=>t.id===q.topic)?.name||'')};
-    }
-    if(activeCourse==='ornek-hadis-metinleri')for(const week of window.EXAM_PREPARATION_WEEKS||[]){
-      const topic='prep:'+week.week, topicName='Sınava hazırlık · '+week.week+'. Hafta';
-      topics[topic]={id:topic,name:topicName};
-      for(const q of week.questions){const id=topic+':'+q.number;lookup[id]={id,topic,topicName,number:q.number,stem:q.arabic,options:q.choices.map(text=>({text})),correct:'ABCD'.indexOf(q.key),preparation:true};}
     }
     // Kayıtlar, soru kümesi geçici olarak değişse bile saklanır.
   }
@@ -141,7 +139,9 @@
     return restored;
   }
   // Sınav dışında kalan sorular Ek sorular setine taşınır; kayıtları da birlikte taşınır.
-  const splitCourses=new Map([['batida-islam-arastirmalari','batida-islam-arastirmalari-ek']]);
+  // Örnek Hadis Metinleri'nde iki yönlü taşıma: önceki haftalık sorular Ek'e, Sayılar ana sete.
+  const splitCourses=new Map([['batida-islam-arastirmalari','batida-islam-arastirmalari-ek'],
+    ['ornek-hadis-metinleri','ornek-hadis-metinleri-ek'],['ornek-hadis-metinleri-ek','ornek-hadis-metinleri']]);
   function moveSplitProgress(from){
     const to=splitCourses.get(from),ids=new Set(datasets[to].questions.map(q=>q.id));
     const source=courseProgress.get(from);
@@ -159,12 +159,26 @@
     if(source.studyPosition&&ids.has(source.studyPosition.id))delete source.studyPosition;
     if(consent)for(const key of [from,to]){const p=courseProgress.get(key);if(M.persist(storage,p,true,progressKey(key)))knownRaw.set(progressKey(key),JSON.stringify(p));}
   }
+  // Kaldırılan Sınava hazırlık sayfasındaki cevaplar, aynı soruların ana set kayıtlarına aktarılır.
+  function movePreparationAnswers(progress){
+    const answers=progress.examPreparation?.answers;
+    if(!answers)return;
+    const byId=new Map(datasets['ornek-hadis-metinleri'].questions.map(q=>[q.id,q]));
+    for(const [key,letter] of Object.entries(answers)){
+      const [week,number]=key.split('-').map(Number),q=byId.get(`OHM-${String(week).padStart(2,'0')}-${String(number).padStart(2,'0')}`);
+      const choice='ABCD'.indexOf(letter);
+      if(q&&choice>=0&&!progress.records[q.id])M.record(progress,q,choice,0);
+    }
+    delete progress.examPreparation;
+    if(consent&&M.persist(storage,progress,true,progressKey('ornek-hadis-metinleri')))knownRaw.set(progressKey('ornek-hadis-metinleri'),JSON.stringify(progress));
+  }
   function loadCourseProgress(id){
     if(!courseProgress.has(id)){
       const progress=consent?loadStored(id,progressKey(id)).state:M.empty(datasets[id].version);
       if(consent)knownRaw.set(progressKey(id),readRaw(progressKey(id)));
       courseProgress.set(id,progress);
       if(splitCourses.has(id))moveSplitProgress(id);
+      if(id==='ornek-hadis-metinleri')movePreparationAnswers(progress);
     }
     return courseProgress.get(id);
   }
@@ -362,7 +376,7 @@
     document.getElementById('home-nav').setAttribute('aria-current',page==='home'?'page':'false');
     let active=page;
     if(active==='lesson')active='academy';
-    if(active==='sinav-hazirligi'&&inPreparation())active='academy';
+    if(active==='sinav-hazirligi')active='academy';
     if(active==='history')active='analysis';
     if(['run','result','review'].includes(active))active=run?.type==='exam'?'exam':'quick';
     const navLink=([id,ic,label],course,count=0,current='')=>{
@@ -375,7 +389,6 @@
       const courseNav=navItems.flatMap(item=>{
         if(inExtraQuestions()&&item[0]==='academy')return [['academy','book','Ek soru başlıkları']];
         if(mainSet.noAcademy&&item[0]==='academy')return [];
-        if(navCourse==='ornek-hadis-metinleri'&&item[0]==='exam')return [item,['sinav-hazirligi','exam','Sınava hazırlık']];
         return [item];
       });
       navigation.innerHTML=courseNav.map(([id,ic,label])=>{
@@ -410,7 +423,7 @@
   const emptyContent=(label,title,text)=>heading(label,title)+`<div class="empty"><p>${text}</p></div>`;
   const stats=items=>`<div class="stat-grid">${items.map(([value,label])=>`<div class="stat"><strong>${value}</strong><span>${label}</span></div>`).join('')}</div>`;
   const originalImage=(url,alt)=>`<img class="original-source-image" src="${esc(url)}" alt="${esc(alt)}" loading="lazy">`;
-  const questionContent=q=>q.sourceImage?originalImage(q.sourceImage,`${q.number}. sorunun PDF görüntüsü`):q.preparation?`<span class="prep-exam-stem" lang="ar" dir="rtl">${esc(q.stem)}</span>`:rich(q.stem);
+  const questionContent=q=>q.sourceImage?originalImage(q.sourceImage,`${q.number}. sorunun PDF görüntüsü`):q.preparation||q.arabicStem?`<span class="prep-exam-stem" lang="ar" dir="rtl">${esc(q.stem)}</span>`:rich(q.stem);
   const lessonLabel=i=>`${i+1}. Ders`;
   function weekQuestions(id){
     return D.questions.filter(q=>q.topic===id);
@@ -648,6 +661,44 @@
       ${canResume?btn(`${resumeLabel} ${icon('arrow')}`,'resume'):''}
     </div>`;
   }
+  // Örnek Hadis Metinleri: sınav açıklaması ve sınav sorularının Word/PDF dosyaları haftalık sayfanın başında durur.
+  function ornekHadisExamInfo(){
+    const base='./materials/ornek-hadis-metinleri/sinav-hazirligi/';
+    const filename=encodeURIComponent('Örnek Hadis Metinleri Sınav Soruları');
+    const pdf=base+filename+'.pdf', word=base+filename+'.docx';
+    const viewer='./dersler/pdf.html?file='+encodeURIComponent(pdf)+'&back='+encodeURIComponent(practiceHref('academy','ornek-hadis-metinleri'));
+    return `<section class="panel prep-toolbar">
+      <div class="prep-downloads"><a class="secondary" href="${viewer}">PDF aç</a><a class="secondary" href="${pdf}" download>PDF indir</a><a class="secondary" href="${esc(window.EXAM_PREPARATION_WORD_URL||word)}" download>Word indir</a></div>
+        <details class="exam-format">
+          <summary>Sınav nasıl olacak?</summary>
+          <div class="exam-format-content">
+            <p><strong>13. derste yapılan açıklamaya göre</strong> sınavda 20 kısa, dört şıklı soru olacak. Her sorunun tek doğru cevabı var.</p>
+            <ul>
+              <li><strong>Çeviri ağırlıklı.</strong> Birbirine yakın şıklar arasından Arapça ibarenin kelime dizilişine ve anlamına uygun Türkçeyi seçin. Hocanın verdiği örnekte <bdi lang="ar" dir="rtl">الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى</bdi> ifadesi “Üstteki el alttaki elden hayırlıdır” anlamına gelir.</li>
+              <li><strong>Sıra sayıları.</strong> Örneğin <bdi lang="ar" dir="rtl">السَّادِسُ وَالْعِشْرُونَ</bdi> “yirmi altıncı” demektir.</li>
+              <li><strong>Râvi adları ve kaynak ibareleri.</strong> Câbir b. Abdullah gibi râvi adlarını tanıyın ve Dârimî ile Dârekutnî gibi kaynak adlarını ayırt edin. <bdi lang="ar" dir="rtl">رَوَاهُ مُسْلِمٌ</bdi> ibaresi “Müslim rivayet etti” demektir.</li>
+            </ul>
+            <p><strong>14. derste yapılan açıklamaya göre:</strong></p>
+            <ul>
+              <li><strong>Kısa cümlenin tercümesi.</strong> Hadisten kısa ve öz bir cümle verilecek ve “Bu cümlenin Türkçe tercümesi aşağıdakilerden hangisidir?” diye sorulacak. Hocanın ifadesine göre soruların yarısı bu türden olacak.</li>
+              <li><strong>Tertibe dikkat.</strong> Doğru şık, Arapçadaki kelime ve cümle sırasını korur. <bdi lang="ar" dir="rtl">رُفِعَتِ الْأَقْلَامُ وَجَفَّتِ الصُّحُفُ</bdi> “Kalemler kaldırıldı ve sayfalar kurudu” demektir. “Sayfalar kurudu ve kalemler kaldırıldı” şıkkı yarı doğrudur ama sıra bozulduğu için cevap değildir. “Kalemler yazmaz oldu ve sayfalar dürüldü” de istenen cevap değildir. Hocanın verdiği diğer örnekte <bdi lang="ar" dir="rtl">إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ</bdi> ibaresinde Allah önce, melekler sonra gelir. “Melekler ve Allah…” diye başlayan şık yanlıştır.</li>
+              <li><strong>Kaynak ve hüküm ibaresi.</strong> <bdi lang="ar" dir="rtl">رَوَاهُ التِّرْمِذِيُّ وَقَالَ: حَدِيثٌ حَسَنٌ صَحِيحٌ</bdi> “Tirmizî rivayet etti ve ‘hasen sahih bir hadistir’ dedi” demektir. “Sahih hasen” diyen şık hatalıdır: önce hasen, sonra sahih gelir. Tirmizî yerine Dârekutnî, Dârekutnî yerine Tirmizî yazan şıklar da yanlıştır.</li>
+              <li><strong>Sıra sayıları.</strong> Örneğin <bdi lang="ar" dir="rtl">التَّاسِعُ وَالْعِشْرُونَ</bdi> için 27, 28, 29 ve 30 gibi yakın şıklar verilebilir; doğrusu “yirmi dokuzuncu”dur. Bunun için 1’den 10’a kadar sıra sayılarını iyi bilin: <bdi lang="ar" dir="rtl">الْأَوَّلُ، الثَّانِي، الثَّالِثُ … الْعَاشِرُ</bdi>. Bu sayılardan sonra gelen <bdi lang="ar" dir="rtl">عَشَرَ</bdi> 11–19 arasını, <bdi lang="ar" dir="rtl">وَالْعِشْرُونَ</bdi> ise 21–29 arasını gösterir.</li>
+              <li><strong>Ezber sorusu yok.</strong> “Bu hadisi hangi râvi, hangi sahâbî rivayet etti?” gibi ezbere dayanan bir soru sorulmayacak. Verilen metindeki kelime veya ibarenin anlamı sorulacak.</li>
+            </ul>
+            <p><strong>15. derste yapılan açıklamaya göre:</strong></p>
+            <ul>
+              <li><strong>30. hadisten sorumlu değilsiniz.</strong> Hoca, son hadis olan zulmün haram kılınmasıyla ilgili kudsî hadisi okuduktan sonra “Bu hadisten sorumlu tutmayacağım” dedi. Sınav 1–29. hadislerden olacak.</li>
+              <li><strong>Örnek sorular.</strong> Hoca, sınavda bu soruların aynısının değil benzerinin çıkacağını söyleyerek üç örnek soru gösterdi. Bu sorular 15. Hafta’nın 21–23. sorularıdır.</li>
+              <li><strong>Sayılardan birkaç soru.</strong> Örneğin <bdi lang="ar" dir="rtl">التَّاسِعُ وَالْعِشْرُونَ</bdi> ifadesinin hangi sayıya denk geldiği sorulur; şıklarda 16., 19., 26. ve 29. gibi yakın sayılar bulunur. <bdi lang="ar" dir="rtl">عِشْرُونَ</bdi> yirmi demektir; doğrusu “yirmi dokuzuncu”dur.</li>
+              <li><strong>Rivayet ibaresinin tercümesi.</strong> <bdi lang="ar" dir="rtl">رَوَاهُ أَحْمَدُ وَالدَّارِمِيُّ</bdi> “Ahmed ve Dârimî onu rivayet etti” demektir. “Dârimî ve Ahmed” diyen şık sırayı bozar; Dârekutnî’yi anan şıklar da ibarede olmayan bir adı getirir. Dârimî ile Dârekutnî ayrı kişilerdir.</li>
+              <li><strong>Metinden tertibe uygun tercüme.</strong> <bdi lang="ar" dir="rtl">مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيُكْرِمْ ضَيْفَهُ</bdi> “Allah’a ve ahiret gününe iman eden kimse, misafirine ikram etsin” demektir. <bdi lang="ar" dir="rtl">ضَيْفٌ</bdi> misafir, <bdi lang="ar" dir="rtl">جَارٌ</bdi> komşudur; “Ahiret gününe ve Allah’a” diye başlayan şık tertibi bozar.</li>
+              <li><strong>Vav ile gelen sonra çevrilir.</strong> İlk zikredilen önce, <bdi lang="ar" dir="rtl">وَ</bdi> ile gelen sonra çevrilir; ikinci bir <bdi lang="ar" dir="rtl">وَ</bdi> varsa o da üçüncü sırada gelir. <bdi lang="ar" dir="rtl">رَوَاهُ الْبُخَارِيُّ وَمُسْلِمٌ</bdi> gibi rivayet ibareleri de bu sırayla tercüme edilir. Hoca, bu inceliğe dikkat edilirse soruların hepsinin doğru yapılabileceğini söyledi.</li>
+            </ul>
+          </div>
+        </details>
+    </section>`;
+  }
   function academy(){
     if(!D.topics.length){main.innerHTML=emptyContent('AKADEMİ','Henüz ders eklenmedi','Dersler eklendiğinde burada listelenecek.');return;}
     if(D.weekly){
@@ -655,8 +706,9 @@
       const back=inExtraQuestions()?backLink('#sorular/ek-sorular','Ek sorulara dön'):isExtraSet()?backLink(practiceHref('academy',catalogId()),'Ana sorulara dön'):'';
       const groupLabel=D.topicLabel?'başlık':'hafta';
       // Güncel Fıkhi Problemler'de 14. hafta iptal; hafta sayısı gösterilmez.
-      const weekCount=catalogId()==='guncel-fikhi-problemler'?'':` · ${D.topics.length} ${groupLabel}`;
-      main.innerHTML=back+heading(courseTitle(false),title,`${D.questions.length} soru${weekCount}`)+studyControls()+weekCards();
+      const weekCount=catalogId()==='guncel-fikhi-problemler'?'':activeCourse==='ornek-hadis-metinleri'?` · ${D.topics.filter(t=>t.id.startsWith('hafta-')).length} hafta ve Sayılar`:` · ${D.topics.length} ${groupLabel}`;
+      const examInfo=activeCourse==='ornek-hadis-metinleri'?ornekHadisExamInfo():'';
+      main.innerHTML=back+heading(courseTitle(false),title,`${D.questions.length} soru${weekCount}`)+examInfo+studyControls()+weekCards();
       return;
     }
     main.innerHTML=heading('AKADEMİ','Konu anlatımları','Ders anlatımlarını oku ve pekiştirme sorularıyla çalış.')+studyControls()+`<div class="lesson-grid">${D.topics.map((t,i)=>`<section class="lesson-card"><div class="meta-line"><span class="eyebrow lesson-number">${lessonLabel(i)}</span><span class="tag">${D.questions.filter(q=>q.topic===t.id).length} soru</span></div><h2>${t.name}</h2><small>${t.subtitle}</small><p>${rich(t.summary)}</p><a class="secondary" href="${practiceHref('lesson/'+t.id)}">Konuyu öğren ${icon('arrow')}</a></section>`).join('')}</div>`;
@@ -669,7 +721,7 @@
         ? `<div class="actions"><a class="secondary" href="./soru-word/${esc(id)}.docx${document.querySelector('meta[name="site-release"]')?.content?'?v='+encodeURIComponent(document.querySelector('meta[name="site-release"]').content):''}" download="${esc(t.name)}.docx">Word olarak indir ↓</a></div>` : '';
       main.innerHTML=backLink(practiceHref('academy'),D.topicLabel?'Başlık listesine dön':'Hafta listesine dön')+
         heading(isExtraSet()?['EK SORULAR',t.group].filter(Boolean).map(x=>esc(x.toLocaleUpperCase('tr-TR'))).join(' · '):'HAFTALIK SORU SETİ',esc(t.shortName||t.name),`${questions.length} soru`)+
-        groupWord+`<div class="actions week-study-action" id="week-study-action">${btn(weekSolveLabel(id),'topic-quick',id)}</div><div class="bank-list">${questions.map(q=>card(q)).join('')}</div><div class="actions" style="margin-top:24px">${btn('Bu testi PDF indir','pdf-topic',id,'secondary')}</div>`;
+        groupWord+`<div class="actions week-study-action" id="week-study-action">${btn(weekSolveLabel(id),'topic-quick',id)}</div><div class="bank-list">${questions.map((q,i)=>(q.note&&!questions[i-1]?.note?`<h2 class="week-sets-title">${esc(q.note.replace(/ sorularından$/,' soruları').replace(/^./,c=>c.toLocaleUpperCase('tr-TR')))}</h2>`:'')+card(q)).join('')}</div><div class="actions" style="margin-top:24px">${btn('Bu testi PDF indir','pdf-topic',id,'secondary')}</div>`;
       return;
     }
     const context=lookup[teacherContext];const record=context&&state.records[context.id];
@@ -695,7 +747,7 @@
     const answerKey=extra?owner+'/'+q.id:q.id;
     const chosen=cardAnswers.get(answerKey),answered=cardAnswers.has(answerKey);
     return `<div class="bank-content">
-        <div class="meta-line"><span class="badge">${esc(q.topicName)}</span><span class="number">${q.number}. soru</span>${extra&&listsExtras(activeCourse)?'<span class="tag">Ek sorular</span>':''}${q.difficulty?`<span class="tag">${esc(q.difficulty)}</span>`:''}${q.id.startsWith('P')?'<span class="tag">Pekiştirme</span>':''}</div>
+        <div class="meta-line"><span class="badge">${esc(q.topicName)}</span><span class="number">${q.number}. soru${q.note?` (${esc(q.note)})`:''}</span>${extra&&listsExtras(activeCourse)?'<span class="tag">Ek sorular</span>':''}${q.difficulty?`<span class="tag">${esc(q.difficulty)}</span>`:''}${q.id.startsWith('P')?'<span class="tag">Pekiştirme</span>':''}</div>
         <h3 id="question-${extra?'extra-':''}${q.id}">${questionContent(q)}</h3>
         ${optionList(q,chosen,{reveal:answered,disabled:answered,inline:true,extra})}
         ${answered?answerReview(q,chosen,true):''}
@@ -834,7 +886,7 @@
   }
   function question(q,answers,indexLabel,reveal=false,readonly=false,{hideTopic=false,noBack=false}={}){
     const chosen=answers[q.id],answered=Object.hasOwn(answers,q.id);
-    return `<div class="question-panel"><div class="question-top">${hideTopic?'':`<span class="badge">${esc(q.topicName)}</span>`}${q.difficulty?`<span class="tag">${esc(q.difficulty)}</span>`:''}${q.id.startsWith('P')?'<span class="tag">Pekiştirme</span>':''}<span class="tag">${indexLabel}</span>${saveButton(q.originalId||q.id,q.owner||activeCourse)}</div><h2 class="question-stem">${questionContent(q)}</h2>${optionList(q,chosen,{reveal,disabled:readonly})}
+    return `<div class="question-panel"><div class="question-top">${hideTopic?'':`<span class="badge">${esc(q.topicName)}</span>`}${q.difficulty?`<span class="tag">${esc(q.difficulty)}</span>`:''}${q.id.startsWith('P')?'<span class="tag">Pekiştirme</span>':''}<span class="tag">${indexLabel}</span>${q.note?`<span class="tag">(${esc(q.note)})</span>`:''}${saveButton(q.originalId||q.id,q.owner||activeCourse)}</div><h2 class="question-stem">${questionContent(q)}</h2>${optionList(q,chosen,{reveal,disabled:readonly})}
     ${reveal?answerReview(q,chosen,false,noBack):''}${!readonly&&answered?`<div class="actions">${btn('Cevabı kaldır','clear-answer','','text-button')}<span class="small-copy">Cevabını başka bir seçenekle değiştirebilirsin.</span></div>`:''}</div>`;
   }
   function runView(review=false){if(!run)return navigate('academy');const q=lookup[run.ids[run.index]],isExam=run.type==='exam',reveal=review||(!isExam&&Object.hasOwn(run.answers,q.id));
@@ -881,8 +933,7 @@
     const main=examSources.has('main')?(D.weekly?questionsForWeeks(examWeeks):D.questions.filter(q=>!examConfig.topic||q.topic===examConfig.topic)):[];
     const extraId=extraSetsByCourse.get(activeCourse),extra=datasets[extraId];
     const extras=examSources.has('extra')&&extra?extra.questions.filter(q=>!examExtraTopics.size||examExtraTopics.has(q.topic)).map(q=>lookup['extra:'+q.id]):[];
-    const preparation=examSources.has('preparation')&&activeCourse==='ornek-hadis-metinleri'?Object.values(lookup).filter(q=>(q.preparation||q.owner)&&(!examPrepWeeks.size||examPrepWeeks.has(q.topic))):[];
-    return [...main,...extras,...preparation];
+    return [...main,...extras];
   };
   const examPresets=[10,20,30,40];
   function examPreset(action,value,label=value){
@@ -909,10 +960,9 @@
       (run?.type==='exam'?(run.finished?`<div class="notice exam-resume">Denemen tamamlandı. ${btn('Deneme sonucunu gör','result','','secondary')}</div>`:`<div class="notice exam-resume"><strong>Devam eden denemen var.</strong> Süreli denemede sayaç işlemeye devam eder. ${btn('Denemeye devam et','resume','','secondary')}</div>`):'')+
       `<form class="panel exam-setup" id="exam-form">
         <h2>Denemeni oluştur</h2>
-        ${inPreparation()||inExtraQuestions()||extraListedElsewhere(activeCourse)?'':`<fieldset class="bank-sources"><legend>Soru türü</legend><label><input type="checkbox" name="exam-source" value="main"${examSources.has('main')?' checked':''}> Ana sorular</label><label><input type="checkbox" name="exam-source" value="extra"${examSources.has('extra')?' checked':''}${listsExtras(activeCourse)?'':' disabled'}> Ek sorular</label>${activeCourse==='ornek-hadis-metinleri'?`<label><input type="checkbox" name="exam-source" value="preparation"${examSources.has('preparation')?' checked':''}> Sınava hazırlık soruları</label>`:''}</fieldset>`}
+        ${inPreparation()||inExtraQuestions()||extraListedElsewhere(activeCourse)?'':`<fieldset class="bank-sources"><legend>Soru türü</legend><label><input type="checkbox" name="exam-source" value="main"${examSources.has('main')?' checked':''}> Ana sorular</label><label><input type="checkbox" name="exam-source" value="extra"${examSources.has('extra')?' checked':''}${listsExtras(activeCourse)?'':' disabled'}> Ek sorular</label></fieldset>`}
         ${examSources.has('main')?(D.weekly?D.topicLabel?weekPicker('exam',examWeeks,'Tüm başlıkları dahil et',D.topics,'Başlık seç'):weekPicker('exam',examWeeks,'Tüm haftaları dahil et'):D.noAcademy?'':`<label class="form-field exam-field">${weekOrTopic}<select id="exam-topic">${topicOptions(examConfig.topic)}</select></label>`):''}
         ${examSources.has('extra')&&listsExtras(activeCourse)?weekPicker('exam-extra',examExtraTopics,'Tüm ek başlıkları dahil et',datasets[extraSetsByCourse.get(activeCourse)].topics,'Ek soru başlığı seç'):''}
-        ${examSources.has('preparation')&&activeCourse==='ornek-hadis-metinleri'?weekPicker('exam-prep',examPrepWeeks,'Tüm hazırlık haftalarını dahil et',[...(window.EXAM_PREPARATION_WEEKS||[]).map(w=>({id:'prep:'+w.week,name:w.week+'. Hafta'})),...(datasets[extraSetsByCourse.get(activeCourse)]?.topics||[]).map(t=>({id:'extra:'+t.id,name:t.name}))],'Hazırlık haftası seç'):''}
         <div class="form-grid exam-fields">
           <div>
             <label class="form-field exam-field">Soru sayısı
@@ -970,65 +1020,6 @@
     <div class="setting-row"><div><h3>${consent?'Bu cihazda saklama açık':'Yalnız bu oturumda çalışıyorsun'}</h3><p>Bu seçeneği kapatmak kalıcı kayıtları kaldırır; mevcut oturumdaki çalışman devam eder. Ortak cihazda yerel kayıtları başkaları görebilir. Uygulama diğer ziyaretçilere sonuçlarını göstermez.</p></div><span class="tag">${consent?'YEREL KAYIT':'OTURUM'}</span></div>
     <div class="setting-row"><div><h3>Kayıtları temizle</h3><p>Bu uygulamanın yerel kayıtları ve oturumdaki çözüm verileri silinir; yanlışlar, yer imleri ve sonuç geçmişi sıfırlanır.</p></div>${btn('Kayıtları temizle','clear','','secondary')}</div></section>
     <section class="lesson-section"><h2>Gizlilik bildirimi</h2><p>Uygulama cevaplarını, puanlarını veya yer imlerini herhangi bir merkezi API’ye göndermez. Uygulamada reklam, analiz pikseli, harici yazı tipi çağrısı ve canlı yapay zekâ bağlantısı yoktur.</p></section></div>`;}
-  function prepLastWeek(){return (window.EXAM_PREPARATION_WEEKS||[]).length+1;}
-  function prepState(){
-    if(!state.examPreparation)state.examPreparation={week:1,answers:{}};
-    return state.examPreparation;
-  }
-  function prepCard(q,week){
-    const chosen=prepState().answers[week+'-'+q.number],answered='ABCD'.includes(chosen||'') && !!chosen;
-    return `<article class="bank-item prep-question" id="prep-question-${week}-${q.number}"><div class="bank-content">
-      <div class="meta-line"><span class="badge">${week}. Hafta</span><span class="number">${q.number}. soru</span></div>
-      <h3 class="prep-arabic" lang="ar" dir="rtl">${esc(q.arabic)}</h3>
-      <div class="options" role="group" aria-label="${q.number}. soru cevap seçenekleri">${q.choices.map((choice,i)=>{
-        const letter=letters[i];let cls=answered&&letter===q.key?' correct':answered&&letter===chosen?' wrong':'';
-        return `<button class="option${cls}" data-action="prep-answer" data-id="${week}/${q.number}/${letter}" aria-pressed="${chosen===letter}"${answered?' disabled':''}><span class="letter">${letter}</span><span class="option-copy"><span>${esc(choice)}</span>${answered&&letter===q.key?'<span class="status-text">✓ Doğru cevap</span>':answered&&letter===chosen?'<span class="status-text">× Yanlış seçimin</span>':''}</span></button>`;
-      }).join('')}</div>
-      <div role="status" aria-live="polite">${answered?`<div class="explanations"><h3>Doğru cevap</h3><p>${q.key} · ${esc(q.choices['ABCD'.indexOf(q.key)])}</p></div>${btn('Yeniden çöz','prep-retry',week+'/'+q.number,'text-button')}`:''}</div>
-    </div></article>`;
-  }
-  function sinavHazirligi(){
-    if(catalogId()!=='ornek-hadis-metinleri'){main.innerHTML=emptyContent('', 'Sınava hazırlık', 'Bu ders için henüz sınav hazırlığı eklenmedi.');return;}
-    const weeks=window.EXAM_PREPARATION_WEEKS||[], prep=prepState(), week=weeks.find(w=>w.week===prep.week)||weeks[0];
-    const numbersId=extraSetsByCourse.get('ornek-hadis-metinleri'),numbers=datasets[numbersId]?.questions||[];
-    const numbersWeek=weeks.length+1,showNumbers=numbers.length&&prep.week===numbersWeek;
-    const all=prep.week===0, visibleWeeks=all?weeks:showNumbers?[]:[week];
-    const numberCount=all||showNumbers?numbers.length:0;
-    const numberCards=`<div class="bank-list prep-numbers">${numbers.map(q=>card({...q,topicName:'Sayılar'},numbersId)).join('')}</div>`;
-    if(!week){main.innerHTML=heading('', 'Sınava hazırlık')+'<p>Sorular yüklenemedi. Sayfayı yenileyip tekrar dene.</p>';return;}
-    const base='./materials/ornek-hadis-metinleri/sinav-hazirligi/';
-    const filename=encodeURIComponent('Örnek Hadis Metinleri Sınav Soruları');
-    const pdf=base+filename+'.pdf', word=base+filename+'.docx';
-    const viewer='./dersler/pdf.html?file='+encodeURIComponent(pdf)+'&back='+encodeURIComponent('#ders/ornek-hadis-metinleri/sinav-hazirligi');
-    main.innerHTML=heading('', 'Sınava hazırlık')+`<section class="panel prep-toolbar">
-      <div><label for="prep-week"><strong>Hafta seç</strong></label><select id="prep-week"><option value="0"${all?' selected':''}>Tüm sorular</option>${weeks.map(w=>`<option value="${w.week}"${!all&&!showNumbers&&w.week===week.week?' selected':''}>${w.week}. Hafta</option>`).join('')}${numbers.length?`<option value="${numbersWeek}"${showNumbers?' selected':''}>Sayılar</option>`:''}</select></div>
-      <div class="prep-downloads"><a class="secondary" href="${viewer}">PDF aç</a><a class="secondary" href="${pdf}" download>PDF indir</a><a class="secondary" href="${esc(window.EXAM_PREPARATION_WORD_URL||word)}" download>Word indir</a></div>
-        <details class="exam-format">
-          <summary>Sınav nasıl olacak? </summary>
-          <div class="exam-format-content">
-            <p><strong>13. derste yapılan açıklamaya göre</strong> sınavda 20 kısa, dört şıklı soru olacak. Her sorunun tek doğru cevabı var.</p>
-            <ul>
-              <li><strong>Çeviri ağırlıklı.</strong> Birbirine yakın şıklar arasından Arapça ibarenin kelime dizilişine ve anlamına uygun Türkçeyi seçin. Hocanın verdiği örnekte <bdi lang="ar" dir="rtl">الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى</bdi> ifadesi “Üstteki el alttaki elden hayırlıdır” anlamına gelir.</li>
-              <li><strong>Sıra sayıları.</strong> Örneğin <bdi lang="ar" dir="rtl">السَّادِسُ وَالْعِشْرُونَ</bdi> “yirmi altıncı” demektir.</li>
-              <li><strong>Râvi adları ve kaynak ibareleri.</strong> Câbir b. Abdullah gibi râvi adlarını tanıyın ve Dârimî ile Dârekutnî gibi kaynak adlarını ayırt edin. <bdi lang="ar" dir="rtl">رَوَاهُ مُسْلِمٌ</bdi> ibaresi “Müslim rivayet etti” demektir.</li>
-            </ul>
-            <p><strong>14. derste yapılan açıklamaya göre:</strong></p>
-            <ul>
-              <li><strong>Kısa cümlenin tercümesi.</strong> Hadisten kısa ve öz bir cümle verilecek ve “Bu cümlenin Türkçe tercümesi aşağıdakilerden hangisidir?” diye sorulacak. Hocanın ifadesine göre soruların yarısı bu türden olacak.</li>
-              <li><strong>Tertibe dikkat.</strong> Doğru şık, Arapçadaki kelime ve cümle sırasını korur. <bdi lang="ar" dir="rtl">رُفِعَتِ الْأَقْلَامُ وَجَفَّتِ الصُّحُفُ</bdi> “Kalemler kaldırıldı ve sayfalar kurudu” demektir. “Sayfalar kurudu ve kalemler kaldırıldı” şıkkı yarı doğrudur ama sıra bozulduğu için cevap değildir. “Kalemler yazmaz oldu ve sayfalar dürüldü” de istenen cevap değildir. Hocanın verdiği diğer örnekte <bdi lang="ar" dir="rtl">إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ</bdi> ibaresinde Allah önce, melekler sonra gelir. “Melekler ve Allah…” diye başlayan şık yanlıştır.</li>
-              <li><strong>Kaynak ve hüküm ibaresi.</strong> <bdi lang="ar" dir="rtl">رَوَاهُ التِّرْمِذِيُّ وَقَالَ: حَدِيثٌ حَسَنٌ صَحِيحٌ</bdi> “Tirmizî rivayet etti ve ‘hasen sahih bir hadistir’ dedi” demektir. “Sahih hasen” diyen şık hatalıdır: önce hasen, sonra sahih gelir. Tirmizî yerine Dârekutnî, Dârekutnî yerine Tirmizî yazan şıklar da yanlıştır.</li>
-              <li><strong>Sıra sayıları.</strong> Örneğin <bdi lang="ar" dir="rtl">التَّاسِعُ وَالْعِشْرُونَ</bdi> için 27, 28, 29 ve 30 gibi yakın şıklar verilebilir; doğrusu “yirmi dokuzuncu”dur. Bunun için 1’den 10’a kadar sıra sayılarını iyi bilin: <bdi lang="ar" dir="rtl">الْأَوَّلُ، الثَّانِي، الثَّالِثُ … الْعَاشِرُ</bdi>. Bu sayılardan sonra gelen <bdi lang="ar" dir="rtl">عَشَرَ</bdi> 11–19 arasını, <bdi lang="ar" dir="rtl">وَالْعِشْرُونَ</bdi> ise 21–29 arasını gösterir.</li>
-              <li><strong>Ezber sorusu yok.</strong> “Bu hadisi hangi râvi, hangi sahâbî rivayet etti?” gibi ezbere dayanan bir soru sorulmayacak. Verilen metindeki kelime veya ibarenin anlamı sorulacak.</li>
-            </ul>
-          </div>
-        </details>
-    </section>
-    <div class="prep-heading"><h2>${all?'Tüm sorular':showNumbers?'Sayılar':week.week+'. Hafta'}</h2><span>${visibleWeeks.reduce((n,w)=>n+w.questions.length,0)+numberCount} soru</span></div>
-    ${visibleWeeks.length?`<section class="prep-questions" aria-label="${all?'Tüm sorular':week.week+'. hafta soruları'}">${visibleWeeks.flatMap(w=>w.questions.map(q=>prepCard(q,w.week))).join('')}</section>`:''}
-    ${showNumbers?`<section class="prep-questions" aria-label="Sayılar soruları">${numberCards}</section>`:''}
-    ${all&&numbers.length?`<div class="prep-heading"><h2>Sayılar</h2><span>${numbers.length} soru</span></div><section class="prep-questions" aria-label="Sayılar soruları">${numberCards}</section>`:''}
-    ${all?'':`<div class="prep-week-nav"><button class="secondary" data-action="prep-week" data-id="${showNumbers?weeks.length:week.week-1}"${!showNumbers&&week.week===1?' disabled':''}>Önceki hafta</button><button class="secondary" data-action="prep-week" data-id="${week.week+1}"${showNumbers||week.week===weeks.length&&!numbers.length?' disabled':''}>${!showNumbers&&week.week===weeks.length?'Sayılar':'Sonraki hafta'}</button></div>`}`;
-  }
   function finishNow(showResult=true){
     const wasFinished=run.finished;M.finish(run,state,lookup);
     if(!wasFinished&&run.type==='exam')for(const id of run.ids){const q=lookup[id];if(q.owner&&Object.hasOwn(run.answers,id)){M.record(loadCourseProgress(q.owner),{...q,id:q.originalId},run.answers[id],run.times[id]||0);delete state.records[id];}}
@@ -1071,7 +1062,7 @@
     }
     else if(D.noAcademy&&(page==='academy'||page==='lesson')){location.replace(practiceHref('bank'));return;}
     else if(page==='academy')academy();else if(page==='lesson')lesson(id);else if(page==='bank'||page==='about')bank();
-    else if(page==='sinav-hazirligi'){if(inPreparation())academy();else sinavHazirligi();}
+    else if(page==='sinav-hazirligi')academy();
     else if(page==='extras'){if(inPreparation())chooseCourse('ek-sorular');else main.innerHTML=emptyContent(courseTitle(false),'Ek sorular','Bu ders için henüz ek soru eklenmedi.');}
     else if(page==='wrong'||page==='saved')collection(page);else if(page==='exam')exam();else if(page==='analysis')analysis();
     else if(page==='settings')settings();else if(page==='run'){if(run?.finished)navigate('result');else runView();}
@@ -1334,12 +1325,6 @@
       if(!Number.isSafeInteger(minutes)||minutes<0||!Number.isSafeInteger(Date.now()+minutes*60000))return toast('Süreyi dakika olarak tam sayı gir.');
       start('exam',M.shuffle(pool).slice(0,count).map(q=>q.id),minutes);
     },
-    'prep-answer':(id)=>{const [weekNum,number,letter]=id.split('/'), prep=prepState(), week=(window.EXAM_PREPARATION_WEEKS||[]).find(w=>w.week===Number(weekNum)), q=week?.questions.find(item=>item.number===Number(number));
-      if(!q||!letter||!('ABCD'.includes(letter))||prep.answers[week.week+'-'+number])return;
-      prep.answers[week.week+'-'+number]=letter;save();const element=document.getElementById('prep-question-'+weekNum+'-'+number);if(element)element.outerHTML=prepCard(q,week.week);
-    },
-    'prep-retry':(id)=>{const [weekNum,number]=id.split('/'),prep=prepState(),week=(window.EXAM_PREPARATION_WEEKS||[]).find(w=>w.week===Number(weekNum)),q=week?.questions.find(item=>item.number===Number(number));if(!q)return;delete prep.answers[week.week+'-'+number];save();const element=document.getElementById('prep-question-'+weekNum+'-'+number);if(element)element.outerHTML=prepCard(q,week.week);document.querySelector('#prep-question-'+weekNum+'-'+number+' .option')?.focus();},
-    'prep-week':(id)=>{const week=Number(id);if(!Number.isInteger(week)||week<1||week>prepLastWeek())return;prepState().week=week;save();sinavHazirligi();main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});},
     theme:()=>{theme=theme==='dark'?'light':'dark';window.SiteTheme.set(theme);save(true);},
     clear:()=>confirm('Tüm çalışma kayıtlarını temizle?','Tüm derslerdeki cevapların, yer imlerin ve sonuç geçmişin bu oturumdan ve bu tarayıcıdan kaldırılacak.',()=>{
       courseProgress.clear();
@@ -1389,8 +1374,7 @@
   document.addEventListener('input',e=>readExamInput(e.target));
   document.addEventListener('change',e=>{
     const el=e.target;
-    if(el.id==='prep-week'){const week=Number(el.value);if(Number.isInteger(week)&&week>=0&&week<=prepLastWeek()){prepState().week=week;save();sinavHazirligi();document.getElementById('prep-week')?.focus();}}
-    else if(el.id==='bank-status'){
+    if(el.id==='bank-status'){
       bankStatus=el.value;
       bankResults();
     }else if(el.name==='bank-source'){

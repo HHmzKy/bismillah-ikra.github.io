@@ -89,7 +89,7 @@ function harness(data=D,localStorage=fakeStorage(),withImportedCourses=false,wit
   const ctx=vm.createContext({window,document,localStorage,location,Date:Clock,console,setTimeout:()=>0,clearTimeout(){},setInterval:fn=>intervals.push(fn)});
   window.MUSKAM_DATA=JSON.parse(JSON.stringify(data));
   const files=['assets/theme.js','dersler/courses.js','model.js','prayers.js','exam-preparation-data.js','app.js'];
-  if(withImportedCourses)files.unshift('course-data.js','batida-sinav-sorulari.js','islam-ticaret-sinav-hazirligi.js');
+  if(withImportedCourses)files.unshift('course-data.js','batida-sinav-sorulari.js','islam-ticaret-sinav-hazirligi.js','ornek-hadis-sinav.js');
   if(withDinBilimPreparation)files.splice(-1,0,'din-bilim-preparation.js');
   for(const file of files)vm.runInContext(fs.readFileSync('./dist/'+file,'utf8'),ctx);
   return {nodes,node,window,document,events,winEvents,intervals,app:window.MuskamApp,html:()=>node('main').innerHTML,
@@ -570,14 +570,16 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
   const h=harness(published,fakeStorage(),true),data=h.window.PAYLASIM_COURSE_DATA;
   assert.equal(Object.keys(data).length,13);
   const counts=Object.values(data).reduce((sum,course)=>sum+course.questions.length,0);
-  assert.equal(counts,2718);
+  assert.equal(counts,3021);
   for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
-    assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,20,id);
+    // Örnek Hadis 14. haftada sınav tarzına uyan bir önceki haftalık soru 21. soru olarak kalır.
+    assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,id==='ornek-hadis-metinleri'?21:20,id);
     assert.ok(data[id].topics.some(topic=>topic.id==='hafta-14'),id);
   }
   for(const id of ['guncel-fikhi-problemler','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
     const week=data[id].questions.filter(q=>q.topic==='hafta-15');
-    assert.equal(week.length,20,id);
+    // Örnek Hadis 15. haftası 20 tekrar sorusu ve hocanın 3 örnek sorusundan oluşur.
+    assert.equal(week.length,id==='ornek-hadis-metinleri'?23:20,id);
     assert.ok(data[id].topics.some(topic=>topic.id==='hafta-15'),id);
     assert.ok(week.every(q=>q.options.length===4&&Number.isInteger(q.correct)&&q.explanation),id);
   }
@@ -663,7 +665,8 @@ test('11. hafta soruları beş derste listelenir ve cevaplanır',()=>{
     assert.equal((h.html().match(/class="bank-item"/g)||[]).length,20,slug);
     h.app.actions.single(questions[0].id);h.flush();
     h.events.keydown({target:{matches:()=>false},key:String(questions[0].correct+1),preventDefault(){}});
-    assert.ok(h.html().includes(questions[0].explanation),slug);
+    // Arapça kelimeler açıklamada ayrı yön etiketiyle gösterildiği için Arapçasız son cümle aranır.
+    assert.ok(h.html().includes(questions[0].explanation.split(/[\u0600-\u06ff]/).pop().trim().slice(-25)),slug);
   }
 });
 test('Din-Bilim ana sorularının görünen numaraları sıralı ve tekildir',()=>{
@@ -709,7 +712,7 @@ test('Eklenen dört haftanın soruları listelenir ve cevaplanır',()=>{
 });
 test('Örnek Hadis 10. hafta yorum ve rivayet bağlamı korunur',()=>{
   const h=harness(published,fakeStorage(),true);
-  const questions=h.window.PAYLASIM_COURSE_DATA['ornek-hadis-metinleri'].questions.filter(q=>q.topic==='hafta-10');
+  const questions=h.window.PAYLASIM_COURSE_DATA['ornek-hadis-metinleri-ek'].questions.filter(q=>q.topic==='hafta-10');
   const interpretation=questions.find(q=>q.number===9),silence=questions.find(q=>q.number===16);
   assert.match(interpretation.stem,/Ders notundaki yoruma göre/);
   assert.match(interpretation.explanation,/mizacı hakkında kesin bilgi vermez/);
@@ -1009,71 +1012,70 @@ test('Aynı kimlikli ana ve ek sorular denemede ayrı kaydedilir',()=>{
   h.nav('ders/din-bilim-iliskisi-4-sikli/academy');
   assert.equal(h.app.getState().records[plain].lastAnswer,1);
 });
-test('Örnek Hadis sayılar ek seti başlık, cevap ve kayıtlarla çalışır',()=>{
-  const storage=fakeStorage(),h=harness(published,storage,true);
-  const data=h.window.PAYLASIM_COURSE_DATA['ornek-hadis-metinleri-ek'];
-  assert.equal(data.parentCourse,'ornek-hadis-metinleri');
-  assert.equal(data.questions.length,27);
-  assert.equal(data.topics[0].name,'Sayılar');
-  assert.ok(data.questions.every(q=>q.topic==='sayilar'&&q.options.length===4&&q.explanation));
-  const thirty=data.questions.find(q=>q.id==='HAD-SAY-30');
-  assert.equal(thirty.options[thirty.correct].text,'30.');
-  const twentyFifth=data.questions.find(q=>q.id==='HAD-SAY-29');
-  assert.equal(twentyFifth.options[twentyFifth.correct].text,'الْخَامِسُ وَالْعِشْرُونَ');
-  const extra='ders/ornek-hadis-metinleri-ek/';
+test('Örnek Hadis ana seti sınav sorularıdır; önceki haftalık sorular Ek sorulardadır',()=>{
+  const storage=fakeStorage();
+  // Eski düzendeki kayıtlar: haftalık soru, Sayılar ek seti ve Sınava hazırlık cevabı.
+  storage.setItem('muskam-consent','yes');
+  storage.setItem('muskam-progress:ornek-hadis-metinleri',JSON.stringify({version:'ders-testleri-v1',records:{'S-01-01':{attempts:1,correctCount:1,wrongCount:0,totalTime:0,lastCorrect:true,lastAnswer:0,lastAt:5}},bookmarks:['S-01-01'],history:[],examPreparation:{week:3,answers:{'1-1':'C','2-4':'A'}}}));
+  storage.setItem('muskam-progress:ornek-hadis-metinleri-ek',JSON.stringify({version:'ornek-hadis-ek-sayilar-v1',records:{'HAD-SAY-30':{attempts:1,correctCount:1,wrongCount:0,totalTime:0,lastCorrect:true,lastAnswer:0,lastAt:6}},bookmarks:[],history:[]}));
+  const h=harness(published,storage,true),sets=h.window.PAYLASIM_COURSE_DATA;
+  const main=sets['ornek-hadis-metinleri'],extra=sets['ornek-hadis-metinleri-ek'];
+  assert.equal(main.questions.length,332);
+  assert.deepEqual(Array.from(main.topics.slice(-2),t=>t.name),['15. Hafta','Sayılar']);
+  for(let week=1;week<=15;week++)assert.equal(main.questions.filter(q=>q.topic==='hafta-'+week).length,{5:21,14:21,15:23}[week]||20,week);
+  assert.equal(main.questions.filter(q=>q.topic==='sayilar').length,27);
+  assert.ok(main.questions.every(q=>q.options.length===4&&q.explanation));
+  const examples=main.questions.filter(q=>q.note);
+  assert.deepEqual(Array.from(examples,q=>q.number),[21,22,23]);
+  assert.ok(examples.every(q=>q.topic==='hafta-15'&&q.note==='15. dersteki örnek sınav sorularından'));
+  assert.deepEqual(Array.from(examples,q=>q.options[q.correct].text),['Yirmidokuzuncu','Ahmed ve Darimî onu rivayet etti','Allah’a ve ahiret gününe iman eden kimse, misafirine ikram etsin']);
+  // Eski Sınava hazırlık soruları ana sette aynı sıra ve cevapla yer alır.
+  const prep=h.window.EXAM_PREPARATION_WEEKS;
+  for(const week of prep)for(const q of week.questions){
+    const moved=main.questions.find(item=>item.id===`OHM-${String(week.week).padStart(2,'0')}-${String(q.number).padStart(2,'0')}`);
+    assert.equal(moved.stem,q.arabic);assert.equal(moved.options[moved.correct].text,q.choices['ABCD'.indexOf(q.key)]);
+  }
+  // Aynı soru iki yerde görünmez.
+  const ids=new Set(main.questions.map(q=>q.id));
+  assert.ok(extra.questions.every(q=>!ids.has(q.id)));
+  assert.equal(extra.questions.length,294);
+  assert.equal(extra.questions.filter(q=>q.topic==='hafta-15').length,20);
+  assert.equal(extra.parentCourse,'ornek-hadis-metinleri');
+  // Kayıtlar yeni yerlerine taşınır; Sınava hazırlık cevapları ana soru kaydı olur.
   h.nav('ders/ornek-hadis-metinleri/academy');
-  assert.doesNotMatch(h.node('nav').innerHTML,/<span>Ek sorular<\/span>/);
-  h.nav(extra+'academy');
-  assert.match(h.html(),/27 soru · 1 başlık/);
-  assert.match(h.html(),/Sayılar/);
-  h.nav(extra+'lesson/sayilar');
-  assert.equal((h.html().match(/class="bank-item"/g)||[]).length,27);
-  assert.match(h.html(),/Soruları sırayla çöz/);
-  h.events.change({target:{id:'remember',checked:true}});
-  h.app.actions.single(thirty.id);h.flush();
-  h.app.actions.answer(String(thirty.correct));
-  assert.match(h.html(),/Cevap açıklaması/);
-  assert.equal(h.app.getState().records[thirty.id].lastCorrect,true);
-  const reopened=harness(published,storage,true);
-  reopened.nav(extra+'academy');
-  assert.equal(reopened.app.getState().records[thirty.id].lastCorrect,true);
-  reopened.nav('sorular');
-  assert.match(reopened.html(),/Örnek Hadis Metinleri<\/h2><span class="course-card-meta">296 soru</);
-  reopened.nav('ders/ornek-hadis-metinleri/bank');
-  assert.match(reopened.html(),/name="bank-source" value="extra" disabled/);
-  reopened.events.change({target:{name:'bank-source',value:'extra',checked:true}});
-  assert.match(reopened.node('bank-results').innerHTML,/296 soru listeleniyor/);
-  reopened.nav('ders/ornek-hadis-metinleri/sinav-hazirligi');
-  assert.match(reopened.html(),/<h1>Sınava hazırlık<\/h1>/);
-  assert.match(reopened.html(),/<option value="15">Sayılar<\/option>/);
-  reopened.events.change({target:{id:'prep-week',value:'15'}});
-  assert.match(reopened.html(),/<h2>Sayılar<\/h2><span>27 soru<\/span>/);
-  assert.equal((reopened.html().match(/class="bank-item"/g)||[]).length,27);
-  assert.doesNotMatch(reopened.html(),/<span class="tag">Ek sorular<\/span>/);
-  const sayi=data.questions[0],sayiItem={innerHTML:'',querySelector:()=>({focus(){}})};
-  reopened.app.actions['extra-answer-card'](sayi.id+'/'+sayi.correct,{closest:()=>sayiItem});
-  assert.match(sayiItem.innerHTML,/Doğru cevap/);
-  assert.equal(JSON.parse(storage.getItem('muskam-progress:ornek-hadis-metinleri-ek')).records[sayi.id].lastCorrect,true);
-  const third=harness(published,storage,true);
-  third.nav('ders/ornek-hadis-metinleri/sinav-hazirligi');
-  assert.equal(third.app.getState().examPreparation.week,15);
-  assert.match(third.html(),/<h2>Sayılar<\/h2>/);
-  third.nav('ders/ornek-hadis-metinleri/exam');
-  third.events.change({target:{name:'exam-source',value:'main',checked:false}});
-  third.events.change({target:{name:'exam-source',value:'preparation',checked:true}});
-  assert.match(third.html(),/value="extra:sayilar"/);
-  third.events.change({target:{name:'exam-prep-week',value:'extra:sayilar',checked:true}});
-  third.app.actions['start-exam']();third.flush();
-  assert.ok(third.app.getRun().ids.every(id=>id.startsWith('extra:HAD-SAY-')));
+  const state=h.app.getState();
+  assert.equal(state.records['HAD-SAY-30'].lastCorrect,true);
+  assert.equal(state.records['OHM-01-01'].lastCorrect,main.questions.find(q=>q.id==='OHM-01-01').correct===2);
+  assert.ok(state.records['OHM-02-04']);
+  assert.equal(state.examPreparation,undefined);
+  assert.equal(state.records['S-01-01'],undefined);
+  assert.equal(JSON.parse(storage.getItem('muskam-progress:ornek-hadis-metinleri-ek')).records['S-01-01'].lastCorrect,true);
+  // Haftalık sayfa: sınav açıklaması, 15. ders notu ve dosyalar; Sınava hazırlık menüsü yok.
+  assert.doesNotMatch(h.node('nav').innerHTML,/Sınava hazırlık/);
+  assert.match(h.html(),/Sınav nasıl olacak\?/);
+  assert.match(h.html(),/15\. derste yapılan açıklamaya göre:/);
+  assert.match(h.html(),/30\. hadisten sorumlu değilsiniz/);
+  assert.match(h.html(),/>Word indir</);
+  assert.match(h.html(),/332 soru · 15 hafta ve Sayılar/);
+  h.nav('ders/ornek-hadis-metinleri/lesson/hafta-15');
+  assert.equal((h.html().match(/class="bank-item"/g)||[]).length,23);
+  assert.match(h.html(),/<h2 class="week-sets-title">15\. dersteki örnek sınav soruları<\/h2>/);
+  assert.match(h.html(),/21\. soru \(15\. dersteki örnek sınav sorularından\)/);
+  h.nav('ders/ornek-hadis-metinleri/sinav-hazirligi');
+  assert.match(h.html(),/Haftalara göre sorular/);
+  h.nav('sorular/ek-sorular');
+  assert.match(h.html(),/Örnek Hadis Metinleri/);
+  h.nav('ders/ornek-hadis-metinleri/exam');
+  assert.doesNotMatch(h.html(),/Sınava hazırlık soruları/);
 });
 test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   const h=harness(published,fakeStorage(),true);
   const navCount=()=>Number(h.node('nav').innerHTML.match(/<span>Tüm sorular<\/span><span class="nav-count">(\d+)<\/span>/)?.[1]);
   h.nav('ders/ornek-hadis-metinleri/academy');
-  assert.equal(navCount(),296);
+  assert.equal(navCount(),332);
   h.nav('ders/ornek-hadis-metinleri/bank');
-  assert.equal(navCount(),296);
-  assert.match(h.node('bank-results').innerHTML,/296 soru listeleniyor/);
+  assert.equal(navCount(),332);
+  assert.match(h.node('bank-results').innerHTML,/332 soru listeleniyor/);
   h.nav('academy');
   assert.equal(navCount(),592);
   h.nav('bank');
@@ -1082,7 +1084,7 @@ test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   h.nav('ders/kelam/academy');
   assert.equal(navCount(),231);
   h.nav('ders/ornek-hadis-metinleri-ek/academy');
-  assert.equal(navCount(),296);
+  assert.equal(navCount(),294);
 });
 test('Mobil menü ve filtreler kapanır, seçimler filtre yeniden çizilince korunur',()=>{
   const h=harness(published,fakeStorage(),true);
@@ -1127,7 +1129,7 @@ test('Ek sorular ayrı menü yerine tüm sorular filtresindedir',()=>{
 test('Test PDF düğmeleri yalnız o testin sorularını kullanır',()=>{
   const h=harness(published,fakeStorage(),true), captured=[];
   h.window.QuestionPDF={download:(questions,title)=>{captured.push({questions,title});return Promise.resolve();}};
-  h.nav('ders/ornek-hadis-metinleri-ek/lesson/sayilar');
+  h.nav('ders/ornek-hadis-metinleri/lesson/sayilar');
   assert.match(h.html(),/data-action="pdf-topic"/);
   h.app.actions['pdf-topic']('sayilar',{textContent:'PDF',disabled:false});
   assert.equal(captured[0].questions.length,27);
@@ -1181,7 +1183,7 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
   try{
     child.execFileSync(process.execPath,['tools/export-question-data.cjs',dir]);
     const exported=JSON.parse(fs.readFileSync(path.join(dir,'question-data.json'),'utf8'));
-    const ctx={window:{}};vm.runInNewContext(fs.readFileSync('site/course-data.js','utf8')+';'+fs.readFileSync('site/batida-sinav-sorulari.js','utf8')+';'+fs.readFileSync('site/islam-ticaret-sinav-hazirligi.js','utf8'),ctx);
+    const ctx={window:{}};vm.runInNewContext(fs.readFileSync('site/course-data.js','utf8')+';'+fs.readFileSync('site/batida-sinav-sorulari.js','utf8')+';'+fs.readFileSync('site/islam-ticaret-sinav-hazirligi.js','utf8')+';'+fs.readFileSync('site/ornek-hadis-sinav.js','utf8'),ctx);
     const h=harness(published,fakeStorage(),true,true);
     for(const course of exported){
       if(course.id.startsWith('din-bilim-iliskisi'))continue;
@@ -1205,11 +1207,13 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
       }
       assert.equal(fs.readFileSync(path.join('dist','soru-word',course.id+'.docx')).readUInt32LE(0),0x04034b50,course.id);
     }
+    // Örnek Hadis Ek sorular seti, diğer derslerin Ek sorular setleri gibi ayrı indirme göstermez; ders dosyası ikisini birlikte içerir.
     h.nav('ders/ornek-hadis-metinleri-ek/bank');
-    assert.ok(h.html().includes('href="./soru-word/ornek-hadis-metinleri.docx"'));
+    assert.doesNotMatch(h.html(),/soru-word\/ornek-hadis-metinleri\.docx/);
     assert.equal(exported.find(c=>c.id==='din-bilim-iliskisi').sets[0].questions.length,250);
     assert.deepEqual(exported.find(c=>c.id==='din-bilim-iliskisi-ek-sorular').sets.map(s=>s.questions.length),[250,342]);
-    assert.equal(exported.find(c=>c.id==='ornek-hadis-metinleri').sets[1].questions.length,27);
+    assert.equal(exported.find(c=>c.id==='ornek-hadis-metinleri').sets[0].questions.length,332);
+    assert.equal(exported.find(c=>c.id==='ornek-hadis-metinleri').sets[1].questions.length,294);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('Din-Bilim yalnız 250 soruyla kalır, diğerleri Ek Sorular bölümünde kayıtlarıyla açılır',()=>{
@@ -1377,22 +1381,20 @@ test('Dağıtılan varlıklarda izleyici, ağ çağrısı, belge veya kişisel k
   }
   console.log('✓ Görsel kopyalama ve desteklenmeyen cihazda alternatifler doğrulandı');
 })().catch(error=>{console.error(error);process.exitCode=1;});
-test('Denemede hazırlık haftaları seçilir, yeniden yüklenir ve değerlendirilir',()=>{
+test('Örnek Hadis denemesinde seçilen haftalar yeniden yüklenir ve değerlendirilir',()=>{
   const storage=fakeStorage(),h=harness(published,storage,true),route='ders/ornek-hadis-metinleri/';
-  h.nav(route+'exam');assert.match(h.html(),/Sınava hazırlık soruları/);
+  h.nav(route+'exam');assert.doesNotMatch(h.html(),/Sınava hazırlık soruları/);
   h.events.change({target:{id:'remember',checked:true}});
-  h.events.change({target:{name:'exam-source',value:'main',checked:false}});
-  h.events.change({target:{name:'exam-source',value:'preparation',checked:true}});
-  for(const week of [1,2,3])h.events.change({target:{name:'exam-prep-week',value:'prep:'+week,checked:true}});
-  h.app.actions['exam-count']('23');h.app.actions['start-exam']();h.flush();
-  const run=h.app.getRun();assert.equal(run.ids.length,23);assert.ok(run.ids.every(id=>/^prep:[123]:/.test(id)));
-  h.app.actions.answer('0');const id=run.ids[0],answer=run.answers[id];assert.equal(answer,0);
+  for(const week of ['hafta-15','sayilar'])h.events.change({target:{name:'exam-week',value:week,checked:true}});
+  h.app.actions['exam-count']('50');h.app.actions['start-exam']();h.flush();
+  const run=h.app.getRun(),data=h.window.PAYLASIM_COURSE_DATA['ornek-hadis-metinleri'];
+  assert.equal(run.ids.length,50);assert.ok(run.ids.every(id=>/^(OHM-15-|HAD-SAY-)/.test(id)));
+  h.app.actions.answer('0');const id=run.ids[0];assert.equal(run.answers[id],0);
   const reopened=harness(published,storage,true);reopened.nav(route+'run');
-  assert.equal(reopened.app.getRun().ids.length,23);assert.equal(reopened.app.getRun().answers[id],0);
+  assert.equal(reopened.app.getRun().answers[id],0);
   reopened.app.actions.finish();reopened.node('confirm-ok').click();reopened.flush();
-  const history=reopened.app.getState().history.at(-1);assert.equal(history.total,23);assert.equal(history.blank,22);
-  const match=/^prep:(\d+):(\d+)$/.exec(id),q=reopened.window.EXAM_PREPARATION_WEEKS[Number(match[1])-1].questions[Number(match[2])-1];
-  assert.equal(history.correct,Number(q.key==='A'));assert.equal(history.wrong,Number(q.key!=='A'));
+  const history=reopened.app.getState().history.at(-1),q=data.questions.find(item=>item.id===id);
+  assert.equal(history.total,50);assert.equal(history.blank,49);assert.equal(history.correct,Number(q.correct===0));
   reopened.app.actions.review();reopened.flush();assert.match(reopened.html(),/Doğru cevap/);
 });
 test('Sınav hazırlığında 280 soru ve seçilen görünüm kayıtla korunur',()=>{
