@@ -570,10 +570,16 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
   const h=harness(published,fakeStorage(),true),data=h.window.PAYLASIM_COURSE_DATA;
   assert.equal(Object.keys(data).length,12);
   const counts=Object.values(data).reduce((sum,course)=>sum+course.questions.length,0);
-  assert.equal(counts,2427);
+  assert.equal(counts,2507);
   for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
     assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,20,id);
     assert.ok(data[id].topics.some(topic=>topic.id==='hafta-14'),id);
+  }
+  for(const id of ['guncel-fikhi-problemler','islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
+    const week=data[id].questions.filter(q=>q.topic==='hafta-15');
+    assert.equal(week.length,20,id);
+    assert.ok(data[id].topics.some(topic=>topic.id==='hafta-15'),id);
+    assert.ok(week.every(q=>q.options.length===4&&Number.isInteger(q.correct)&&q.explanation),id);
   }
   for(const [id,course] of Object.entries(data)){
     const weeks=new Set(course.topics.map(topic=>topic.id));
@@ -1023,11 +1029,11 @@ test('Örnek Hadis sayılar ek seti başlık, cevap ve kayıtlarla çalışır',
   reopened.nav(extra+'academy');
   assert.equal(reopened.app.getState().records[thirty.id].lastCorrect,true);
   reopened.nav('sorular');
-  assert.match(reopened.html(),/Örnek Hadis Metinleri<\/h2><span class="course-card-meta">276 soru</);
+  assert.match(reopened.html(),/Örnek Hadis Metinleri<\/h2><span class="course-card-meta">296 soru</);
   reopened.nav('ders/ornek-hadis-metinleri/bank');
   assert.match(reopened.html(),/name="bank-source" value="extra" disabled/);
   reopened.events.change({target:{name:'bank-source',value:'extra',checked:true}});
-  assert.match(reopened.node('bank-results').innerHTML,/276 soru listeleniyor/);
+  assert.match(reopened.node('bank-results').innerHTML,/296 soru listeleniyor/);
   reopened.nav('ders/ornek-hadis-metinleri/sinav-hazirligi');
   assert.match(reopened.html(),/<h1>Sınava hazırlık<\/h1>/);
   assert.match(reopened.html(),/<option value="15">Sayılar<\/option>/);
@@ -1055,10 +1061,10 @@ test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   const h=harness(published,fakeStorage(),true);
   const navCount=()=>Number(h.node('nav').innerHTML.match(/<span>Tüm sorular<\/span><span class="nav-count">(\d+)<\/span>/)?.[1]);
   h.nav('ders/ornek-hadis-metinleri/academy');
-  assert.equal(navCount(),276);
+  assert.equal(navCount(),296);
   h.nav('ders/ornek-hadis-metinleri/bank');
-  assert.equal(navCount(),276);
-  assert.match(h.node('bank-results').innerHTML,/276 soru listeleniyor/);
+  assert.equal(navCount(),296);
+  assert.match(h.node('bank-results').innerHTML,/296 soru listeleniyor/);
   h.nav('academy');
   assert.equal(navCount(),592);
   h.nav('bank');
@@ -1067,7 +1073,7 @@ test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   h.nav('ders/kelam/academy');
   assert.equal(navCount(),231);
   h.nav('ders/ornek-hadis-metinleri-ek/academy');
-  assert.equal(navCount(),276);
+  assert.equal(navCount(),296);
 });
 test('Mobil menü ve filtreler kapanır, seçimler filtre yeniden çizilince korunur',()=>{
   const h=harness(published,fakeStorage(),true);
