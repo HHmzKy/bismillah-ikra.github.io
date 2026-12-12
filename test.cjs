@@ -571,11 +571,11 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
   assert.equal(Object.keys(data).length,13);
   const counts=Object.values(data).reduce((sum,course)=>sum+course.questions.length,0);
   assert.equal(counts,2718);
-  for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
+  for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
     assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,20,id);
     assert.ok(data[id].topics.some(topic=>topic.id==='hafta-14'),id);
   }
-  for(const id of ['guncel-fikhi-problemler','islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
+  for(const id of ['guncel-fikhi-problemler','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
     const week=data[id].questions.filter(q=>q.topic==='hafta-15');
     assert.equal(week.length,20,id);
     assert.ok(data[id].topics.some(topic=>topic.id==='hafta-15'),id);
@@ -592,7 +592,7 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
       assert.ok(options.every(Boolean),question.id);
       assert.equal(new Set(options).size,options.length,question.id);
       // İslam Ticaret sınav seti kullanıcının Word dosyasındaki gibi açıklamasız tutulur.
-      if(id!=='islam-ticaret-hukuku-sinav')assert.ok(question.explanation?.trim(),question.id);
+      if(id!=='islam-ticaret-hukuku')assert.ok(question.explanation?.trim(),question.id);
       assert.doesNotMatch([question.stem, ...options, question.explanation||''].join(' '),/<\/?bdi\b/i,question.id);
     }
   }
@@ -607,7 +607,9 @@ test('Yeni ders haftaları özgün cevaplarıyla arşivde ve çalışmada bulunu
     ['islam-ticaret-hukuku',12],['tefsir',11]
   ];
   for(const [id,week] of courses){
-    const data=id==='din-bilim-iliskisi'?published:sets[id];
+    // İslam Ticaret'in haftalık soruları ek set olarak tutulur; dosyalar yine ders kimliğinde kalır.
+    const setId=id==='islam-ticaret-hukuku'?'islam-ticaret-hukuku-ek':id;
+    const data=id==='din-bilim-iliskisi'?published:sets[setId];
     const questions=data.questions.filter(q=>q.topic==='hafta-'+week);
     assert.equal(questions.length,20,id);
     assert.ok(questions.every(q=>q.options.length===4&&q.options[q.correct]?.text),id);
@@ -616,7 +618,7 @@ test('Yeni ders haftaları özgün cevaplarıyla arşivde ve çalışmada bulunu
       assert.equal(matches.length,1,id+' '+folder);
       assert.ok(matches[0].wordUrl,id+' '+folder);
     }
-    h.nav('ders/'+id+'/lesson/hafta-'+week);
+    h.nav('ders/'+setId+'/lesson/hafta-'+week);
     assert.equal((h.html().match(/class="bank-item"/g)||[]).length,20,id);
   }
 });
@@ -653,7 +655,7 @@ test('Tefsir 10. hafta soruları listelenir ve cevaplanır',()=>{
 });
 test('11. hafta soruları beş derste listelenir ve cevaplanır',()=>{
   const h=harness(published,fakeStorage(),true),sets=h.window.PAYLASIM_COURSE_DATA;
-  for(const slug of ['guncel-fikhi-problemler','islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
+  for(const slug of ['guncel-fikhi-problemler','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
     const questions=sets[slug].questions.filter(q=>q.topic==='hafta-11');
     assert.equal(questions.length,20,slug);
     assert.deepEqual(Array.from(questions,q=>q.number),Array.from({length:20},(_,i)=>i+1),slug);
@@ -693,7 +695,7 @@ test('10. hafta dört derste çözülebilir',()=>{
 test('Eklenen dört haftanın soruları listelenir ve cevaplanır',()=>{
   const h=harness(published,fakeStorage(),true),sets=h.window.PAYLASIM_COURSE_DATA;
   for(const [slug,week,count] of [
-    ['hadis',8,20],['kelam',9,17],['islam-ticaret-hukuku',10,19],['klasik-ve-cagdas-islami-dini-akimlar',10,17]
+    ['hadis',8,20],['kelam',9,17],['islam-ticaret-hukuku-ek',10,19],['klasik-ve-cagdas-islami-dini-akimlar',10,17]
   ]){
     const questions=sets[slug].questions.filter(q=>q.topic===`hafta-${week}`);
     assert.equal(questions.length,count,slug);
@@ -848,7 +850,7 @@ test('Yayımlanan sorular cevap harfinden ayrı bir açıklama içerir',()=>{
     for(const question of [...data.questions,...(data.reinforcement||[])]){
       const explanation=question.explanation?.trim() || question.options[question.correct]?.explanation?.trim();
       // İslam Ticaret sınav seti açıklamasız gelir; bu yüzden açıklama zorunluluğu uygulanmaz.
-      if(set==='islam-ticaret-hukuku-sinav')continue;
+      if(set==='islam-ticaret-hukuku')continue;
       assert.ok(explanation, set+' '+question.id);
       assert.doesNotMatch(explanation,/^(?:Kaynak testte|Bu soru için açıklama|(?:Orijinal|PDF) cevap anahtarı)/i,set+' '+question.id);
     }
@@ -1115,7 +1117,7 @@ test('Yanlış cevapta doğru ve yanlış etiketleriyle tek açıklama alanı a�
 });
 test('Ek sorular ayrı menü yerine tüm sorular filtresindedir',()=>{
   const h=harness(published,fakeStorage(),true);
-  for(const id of ['guncel-fikhi-problemler','hadis','islam-ticaret-hukuku','kelam','klasik-ve-cagdas-islami-dini-akimlar','tefsir']){
+  for(const id of ['guncel-fikhi-problemler','hadis','kelam','klasik-ve-cagdas-islami-dini-akimlar','tefsir']){
     h.nav('ders/'+id+'/academy');
     assert.doesNotMatch(h.node('nav').innerHTML,/<span>Ek sorular<\/span>/);
     h.nav('ders/'+id+'/bank');
@@ -1136,11 +1138,15 @@ test('Test PDF düğmeleri yalnız o testin sorularını kullanır',()=>{
   h.app.actions['pdf-run']('',{textContent:'PDF',disabled:false});
   assert.deepEqual(Array.from(captured[1].questions,q=>q.id),['HAD-SAY-30']);
 });
-test('İslam Ticaret Hukuku sınav seti Word dosyasındaki 211 soruyu değiştirmeden taşır',()=>{
+test('İslam Ticaret Hukuku ana sınav seti 211 soruyu, önceki haftalar ek sorularda tutar',()=>{
   const ctx={window:{}};vm.runInNewContext(fs.readFileSync('site/course-data.js','utf8')+';'+fs.readFileSync('site/islam-ticaret-sinav-hazirligi.js','utf8'),ctx);
-  const set=ctx.window.PAYLASIM_COURSE_DATA['islam-ticaret-hukuku-sinav'];
-  assert.equal(set.parentCourse,'islam-ticaret-hukuku');
+  const set=ctx.window.PAYLASIM_COURSE_DATA['islam-ticaret-hukuku'];
+  assert.equal(set.parentCourse,undefined);
   assert.equal(set.questions.length,211);
+  const ek=ctx.window.PAYLASIM_COURSE_DATA['islam-ticaret-hukuku-ek'];
+  assert.equal(ek.parentCourse,'islam-ticaret-hukuku');
+  assert.equal(ek.questions.length,277);
+  assert.ok(ek.questions.every(q=>q.topic.startsWith('hafta-')));
   assert.deepEqual(Array.from(set.questions,q=>q.number),Array.from({length:211},(_,i)=>i+1));
   assert.ok(set.questions.every(q=>q.options.length===4&&q.correct>=0&&q.correct<=3));
   assert.deepEqual(Array.from([0,1,2,3],i=>set.questions.filter(q=>q.correct===i).length),[58,57,52,44]);
@@ -1434,7 +1440,7 @@ test('Tefsir ve Kelam 13. hafta soruları ve ders dosyaları doğru bölümlerde
 });
 test('Eksik haftalar doğru derslerde cevaplanabilir',()=>{
   const h=harness(published,fakeStorage(),true,true),sets=h.window.PAYLASIM_COURSE_DATA;
-  for(const [id,week] of [['guncel-fikhi-problemler',13],['kelam',12],['tefsir',12],['islam-ticaret-hukuku',13],['klasik-ve-cagdas-islami-dini-akimlar',13],['ornek-hadis-metinleri',13]]){
+  for(const [id,week] of [['guncel-fikhi-problemler',13],['kelam',12],['tefsir',12],['islam-ticaret-hukuku-ek',13],['klasik-ve-cagdas-islami-dini-akimlar',13],['ornek-hadis-metinleri',13]]){
     const topic='hafta-'+week, questions=sets[id].questions.filter(q=>q.topic===topic);
     assert.equal(sets[id].topics.filter(t=>t.id===topic).length,1,id);
     assert.equal(questions.length,20,id);

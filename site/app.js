@@ -39,6 +39,9 @@
   // Batıda İslam'ın sınav dışındaki 94 sorusu Ek sorular listesinde ayrı set olarak durur.
   const batidaExtraId='batida-islam-arastirmalari-ek';
   if(datasets[batidaExtraId]?.questions.length)extraQuestionSets.set(batidaExtraId,'Batıda İslam Araştırmaları');
+  // İslam Ticaret Hukuku'nun önceki haftalık soruları da Ek sorular listesinde ayrı set olarak durur.
+  const islamExtraId='islam-ticaret-hukuku-ek';
+  if(datasets[islamExtraId]?.questions.length)extraQuestionSets.set(islamExtraId,'İslam Ticaret Hukuku');
   const courseQuestions=dataset=>[...dataset.questions,...dataset.reinforcement];
   const inPreparation=()=>!!preparation&&activeCourse===defaultCourse;
   const listsExtras=id=>extraSetsByCourse.has(id)&&!prepExtraCourses.has(id);
