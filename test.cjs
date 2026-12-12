@@ -89,7 +89,7 @@ function harness(data=D,localStorage=fakeStorage(),withImportedCourses=false,wit
   const ctx=vm.createContext({window,document,localStorage,location,Date:Clock,console,setTimeout:()=>0,clearTimeout(){},setInterval:fn=>intervals.push(fn)});
   window.MUSKAM_DATA=JSON.parse(JSON.stringify(data));
   const files=['assets/theme.js','dersler/courses.js','model.js','prayers.js','exam-preparation-data.js','app.js'];
-  if(withImportedCourses)files.unshift('course-data.js','batida-sinav-sorulari.js');
+  if(withImportedCourses)files.unshift('course-data.js','batida-sinav-sorulari.js','islam-ticaret-sinav-hazirligi.js');
   if(withDinBilimPreparation)files.splice(-1,0,'din-bilim-preparation.js');
   for(const file of files)vm.runInContext(fs.readFileSync('./dist/'+file,'utf8'),ctx);
   return {nodes,node,window,document,events,winEvents,intervals,app:window.MuskamApp,html:()=>node('main').innerHTML,
@@ -568,9 +568,9 @@ test('Hadis 8–11. hafta soruları haftalara ve cevaplara bağlıdır',()=>{
 });
 test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeriyor',()=>{
   const h=harness(published,fakeStorage(),true),data=h.window.PAYLASIM_COURSE_DATA;
-  assert.equal(Object.keys(data).length,12);
+  assert.equal(Object.keys(data).length,13);
   const counts=Object.values(data).reduce((sum,course)=>sum+course.questions.length,0);
-  assert.equal(counts,2507);
+  assert.equal(counts,2718);
   for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar','ornek-hadis-metinleri']){
     assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,20,id);
     assert.ok(data[id].topics.some(topic=>topic.id==='hafta-14'),id);
@@ -591,8 +591,9 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
       const options=question.options.map(option=>option.text.trim());
       assert.ok(options.every(Boolean),question.id);
       assert.equal(new Set(options).size,options.length,question.id);
-      assert.ok(question.explanation?.trim(),question.id);
-      assert.doesNotMatch([question.stem, ...options, question.explanation].join(' '),/<\/?bdi\b/i,question.id);
+      // İslam Ticaret sınav seti kullanıcının Word dosyasındaki gibi açıklamasız tutulur.
+      if(id!=='islam-ticaret-hukuku-sinav')assert.ok(question.explanation?.trim(),question.id);
+      assert.doesNotMatch([question.stem, ...options, question.explanation||''].join(' '),/<\/?bdi\b/i,question.id);
     }
   }
 });
@@ -846,6 +847,8 @@ test('Yayımlanan sorular cevap harfinden ayrı bir açıklama içerir',()=>{
   for(const [set,data] of [['din-bilim-ana',published],...Object.entries(h.window.PAYLASIM_COURSE_DATA)]){
     for(const question of [...data.questions,...(data.reinforcement||[])]){
       const explanation=question.explanation?.trim() || question.options[question.correct]?.explanation?.trim();
+      // İslam Ticaret sınav seti açıklamasız gelir; bu yüzden açıklama zorunluluğu uygulanmaz.
+      if(set==='islam-ticaret-hukuku-sinav')continue;
       assert.ok(explanation, set+' '+question.id);
       assert.doesNotMatch(explanation,/^(?:Kaynak testte|Bu soru için açıklama|(?:Orijinal|PDF) cevap anahtarı)/i,set+' '+question.id);
     }
@@ -1133,13 +1136,26 @@ test('Test PDF düğmeleri yalnız o testin sorularını kullanır',()=>{
   h.app.actions['pdf-run']('',{textContent:'PDF',disabled:false});
   assert.deepEqual(Array.from(captured[1].questions,q=>q.id),['HAD-SAY-30']);
 });
+test('İslam Ticaret Hukuku sınav seti Word dosyasındaki 211 soruyu değiştirmeden taşır',()=>{
+  const ctx={window:{}};vm.runInNewContext(fs.readFileSync('site/course-data.js','utf8')+';'+fs.readFileSync('site/islam-ticaret-sinav-hazirligi.js','utf8'),ctx);
+  const set=ctx.window.PAYLASIM_COURSE_DATA['islam-ticaret-hukuku-sinav'];
+  assert.equal(set.parentCourse,'islam-ticaret-hukuku');
+  assert.equal(set.questions.length,211);
+  assert.deepEqual(Array.from(set.questions,q=>q.number),Array.from({length:211},(_,i)=>i+1));
+  assert.ok(set.questions.every(q=>q.options.length===4&&q.correct>=0&&q.correct<=3));
+  assert.deepEqual(Array.from([0,1,2,3],i=>set.questions.filter(q=>q.correct===i).length),[58,57,52,44]);
+  assert.equal(set.questions[0].stem,'Derslerde anlatılanlara göre İslam ticaret hukukunun önemiyle orantılı biçimde gündeme getirilmemesinin başlıca sebebi nedir?');
+  assert.equal(set.questions[0].correct,2);
+  assert.equal(set.questions[210].number,211);
+  assert.ok(fs.existsSync('site/sinav-sorulari/Islam Ticaret Hukuku Tam Set.docx'));
+});
 test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>{
   const os=require('node:os'),path=require('node:path'),child=require('node:child_process');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'question-export-test-'));
   try{
     child.execFileSync(process.execPath,['tools/export-question-data.cjs',dir]);
     const exported=JSON.parse(fs.readFileSync(path.join(dir,'question-data.json'),'utf8'));
-    const ctx={window:{}};vm.runInNewContext(fs.readFileSync('site/course-data.js','utf8')+';'+fs.readFileSync('site/batida-sinav-sorulari.js','utf8'),ctx);
+    const ctx={window:{}};vm.runInNewContext(fs.readFileSync('site/course-data.js','utf8')+';'+fs.readFileSync('site/batida-sinav-sorulari.js','utf8')+';'+fs.readFileSync('site/islam-ticaret-sinav-hazirligi.js','utf8'),ctx);
     const h=harness(published,fakeStorage(),true,true);
     for(const course of exported){
       if(course.id.startsWith('din-bilim-iliskisi'))continue;
@@ -1147,7 +1163,12 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
       assert.equal(course.sets.length,extras.length+1,course.id);
       extras.forEach((set,i)=>assert.deepEqual(course.sets[i+1].questions.map(q=>q.id),Array.from(set.questions,q=>q.id)));
       h.nav('ders/'+course.id+'/bank');
-      if(course.id==='batida-islam-arastirmalari'){
+      if(course.id==='islam-ticaret-hukuku'){
+        // Sınav dosyası indirme adı değiştirilmeden gösterilir.
+        assert.ok(h.html().includes('href="./sinav-sorulari/Islam%20Ticaret%20Hukuku%20Tam%20Set.docx'),course.id);
+        assert.ok(h.html().includes('download="Islam Ticaret Hukuku Tam Set.docx"'),course.id);
+        assert.doesNotMatch(h.html(),/Tüm sorular bir arada/);
+      }else if(course.id==='batida-islam-arastirmalari'){
         // Sınav dosyası olan derslerde yalnız sınav dosyası gösterilir.
         assert.ok(h.html().includes('href="./sinav-sorulari/batida-islam-arastirmalari-sinav.docx"'),course.id);
         assert.doesNotMatch(h.html(),/Tüm sorular bir arada/);

@@ -6,6 +6,7 @@ require(path.join(root, 'site/data.js'));
 require(path.join(root, 'site/course-data.js'));
 require(path.join(root, 'site/din-bilim-preparation.js'));
 require(path.join(root, 'site/batida-sinav-sorulari.js'));
+require(path.join(root, 'site/islam-ticaret-sinav-hazirligi.js'));
 require(path.join(root, 'site/dersler/courses.js'));
 const sets = global.PAYLASIM_COURSE_DATA;
 const data = global.PaylasimCatalog.courses.map(([id, name]) => {

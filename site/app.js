@@ -741,7 +741,7 @@
     results.innerHTML=`<div class="list-summary"><span>${total} soru listeleniyor</span><div class="actions">${solve}${testLinks}</div></div><div class="bank-list">${total?list.map(q=>card(q)).join('')+extras.map(q=>card(q,extraId)).join(''):'<div class="empty"><h3>Eşleşen soru yok</h3><p>Filtreleri değiştirerek diğer soruları görebilirsin.</p></div>'}</div>`;
   }
   // Sınav dosyası olan derslerde kullanıcının verdiği Word dosyası ve onun PDF hâli indirilir.
-  const sinavDosyalari=new Map([['batida-islam-arastirmalari',{base:'./sinav-sorulari/batida-islam-arastirmalari-sinav',name:'Batıda İslam Araştırmaları- Cevaplar Soruların Altında (sınav için)',title:'Sınav için bu sorulardan sorumluyuz.',description:'Soruların tamamını cevapları soruların altında olacak şekilde indirebilirsin.'}]]);
+  const sinavDosyalari=new Map([['batida-islam-arastirmalari',{base:'./sinav-sorulari/batida-islam-arastirmalari-sinav',name:'Batıda İslam Araştırmaları- Cevaplar Soruların Altında (sınav için)',title:'Sınav için bu sorulardan sorumluyuz.',description:'Soruların tamamını cevapları soruların altında olacak şekilde indirebilirsin.'}],['islam-ticaret-hukuku',{base:'./sinav-sorulari/Islam%20Ticaret%20Hukuku%20Tam%20Set',name:'Islam Ticaret Hukuku Tam Set',title:'Sınav için bu sorulardan sorumluyuz.',description:'Soruların tamamını cevaplarıyla indirebilirsin.'}]]);
   function questionDownloads(id,name,title,description,note='',files={pdf:`./soru-pdf/${id}.pdf`,word:`./soru-word/${id}.docx`}){
     const filename=esc(name);
     const release = document.querySelector('meta[name="site-release"]')?.content;
