@@ -45,6 +45,9 @@
   // Örnek Hadis Metinleri'nin sınav tarzına uymayan önceki haftalık soruları da Ek sorular listesinde durur.
   const ornekHadisExtraId='ornek-hadis-metinleri-ek';
   if(datasets[ornekHadisExtraId]?.questions.length)extraQuestionSets.set(ornekHadisExtraId,'Örnek Hadis Metinleri');
+  // Klasik ve Çağdaş İslami Dini Akımlar'ın bütün soruları da Ek sorular listesindedir.
+  const akimExtraId='klasik-ve-cagdas-islami-dini-akimlar-ek';
+  if(datasets[akimExtraId]?.questions.length)extraQuestionSets.set(akimExtraId,'Klasik ve Çağdaş İslami Dini Akımlar');
   const courseQuestions=dataset=>[...dataset.questions,...dataset.reinforcement];
   const inPreparation=()=>!!preparation&&activeCourse===defaultCourse;
   const listsExtras=id=>extraSetsByCourse.has(id)&&!prepExtraCourses.has(id);
@@ -142,7 +145,10 @@
   // Örnek Hadis Metinleri'nde iki yönlü taşıma: önceki haftalık sorular Ek'e, Sayılar ana sete.
   const splitCourses=new Map([['batida-islam-arastirmalari','batida-islam-arastirmalari-ek'],
     ['ornek-hadis-metinleri','ornek-hadis-metinleri-ek'],['ornek-hadis-metinleri-ek','ornek-hadis-metinleri'],
-    ['islam-ticaret-hukuku','islam-ticaret-hukuku-ek']]);
+    ['islam-ticaret-hukuku','islam-ticaret-hukuku-ek'],
+    ['klasik-ve-cagdas-islami-dini-akimlar','klasik-ve-cagdas-islami-dini-akimlar-ek']]);
+  // Ek set ilk açılan olsa da ana dersteki eski kayıtlar buraya taşınsın.
+  const movedFrom=new Map(['islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar'].map(id=>[splitCourses.get(id),id]));
   // Ana sette kalan iki eski soru: eski bir çalışma yalnız bunlara kırpılıp kaydedilmiş olabilir.
   const keptOldIds=new Set(['S-05-15','S-14-03']);
   const persistProgress=id=>{const p=courseProgress.get(id);if(consent&&M.persist(storage,p,true,progressKey(id)))knownRaw.set(progressKey(id),JSON.stringify(p));};
@@ -159,7 +165,9 @@
     const source=courseProgress.get(from);
     dropSplitRun(from,ids);
     const moved=Object.keys(source.records).filter(id=>ids.has(id)),marks=source.bookmarks.filter(id=>ids.has(id));
-    if(!moved.length&&!marks.length)return;
+    // Yalnız taşınan sorulardan oluşan eski denemeler de sorularla birlikte gider.
+    const past=(source.history||[]).filter(entry=>entry?.ids?.length&&entry.ids.every(id=>ids.has(id)));
+    if(!moved.length&&!marks.length&&!past.length)return;
     const target=loadCourseProgress(to);
     for(const id of moved){
       const record=source.records[id],other=target.records[id];
@@ -169,6 +177,10 @@
     target.bookmarks=[...new Set([...target.bookmarks,...marks])];
     source.bookmarks=source.bookmarks.filter(id=>!ids.has(id));
     if(source.studyPosition&&ids.has(source.studyPosition.id))delete source.studyPosition;
+    if(past.length){
+      target.history=[...new Map([...target.history,...past].map(e=>[e.at+'/'+e.type,e])).values()].sort((a,b)=>a.at-b.at);
+      source.history=source.history.filter(entry=>!past.includes(entry));
+    }
     persistProgress(from);persistProgress(to);
   }
   // Kaldırılan Sınava hazırlık sayfasındaki cevaplar, aynı soruların ana set kayıtlarına aktarılır.
@@ -191,8 +203,7 @@
       courseProgress.set(id,progress);
       if(splitCourses.has(id))moveSplitProgress(id);
       if(id==='ornek-hadis-metinleri')movePreparationAnswers(progress);
-      // Ek set ilk açılan olsa da ana dersteki eski kayıtlar buraya taşınsın.
-      if(id==='islam-ticaret-hukuku-ek')loadCourseProgress('islam-ticaret-hukuku');
+      if(movedFrom.has(id))loadCourseProgress(movedFrom.get(id));
     }
     return courseProgress.get(id);
   }
@@ -851,7 +862,7 @@
     const downloads=inPreparation()?questionDownloads(course,'Din-Bilim İlişkisi - 250 Soru (sınav için)',
         'Sınav için bu 250 sorudan sorumluyuz.','Soruların tamamını cevap anahtarı ve açıklamalarıyla indirebilirsin.','Not',
         {pdf:examFile+'.pdf',word:examFile+'.docx'}):
-      extraPage&&!dinExtra?'':sinav&&!dinExtra?questionDownloads(course,sinav.name,sinav.title,sinav.description,'Not',{pdf:sinav.base+'.pdf',word:sinav.base+'.docx'}):
+      extraPage&&!dinExtra&&hasCourseQuestions(course)?'':sinav&&!dinExtra?questionDownloads(course,sinav.name,sinav.title,sinav.description,'Not',{pdf:sinav.base+'.pdf',word:sinav.base+'.docx'}):
       questionDownloads(dinExtra?'din-bilim-iliskisi-ek-sorular':course,courseById.get(course)+' - '+label,
         'Tüm sorular bir arada','Sorular, cevap anahtarı ve açıklamalar.');
     main.innerHTML=heading(courseTitle(),'Tüm sorular')+downloads+`

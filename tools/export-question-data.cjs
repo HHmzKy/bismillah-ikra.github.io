@@ -8,6 +8,7 @@ require(path.join(root, 'site/din-bilim-preparation.js'));
 require(path.join(root, 'site/batida-sinav-sorulari.js'));
 require(path.join(root, 'site/islam-ticaret-sinav-hazirligi.js'));
 require(path.join(root, 'site/ornek-hadis-sinav.js'));
+require(path.join(root, 'site/dini-akimlar-ek-sorular.js'));
 require(path.join(root, 'site/dersler/courses.js'));
 const sets = global.PAYLASIM_COURSE_DATA;
 const data = global.PaylasimCatalog.courses.map(([id, name]) => {
@@ -22,6 +23,8 @@ const data = global.PaylasimCatalog.courses.map(([id, name]) => {
     { name: 'Önceki haftalık sorular', topics: main.topics, questions: main.questions },
     ...extraSets.map(set => ({ name: 'Ek soru setleri', topics: set.topics, questions: set.questions }))
   ] };
+  // Ana sette sorusu olmayan derste boş başlık yazılmaz.
+  if (!main.questions.length) return { id, name, sets: extraSets.map(set => ({ name: 'Ek sorular', topics: set.topics, questions: set.questions })) };
   return { id, name, sets: [
     { name: extraSets.length ? 'Ana sorular' : 'Haftalık sorular', topics: main.topics, questions: main.questions },
     ...extraSets.map(set => ({ name: 'Ek sorular', topics: set.topics, questions: set.questions }))
