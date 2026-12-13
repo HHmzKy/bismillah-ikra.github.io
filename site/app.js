@@ -639,15 +639,23 @@
         <div><h2>${esc(name)}</h2><span class="course-card-meta">${courseCount(id)}</span></div>
         <span class="course-card-arrow">${icon('arrow')}</span></a>`;
     }).join('');
-    const extras=`<a class="course-card extras-card" href="#sorular/ek-dersler">
-      <div><h2>Ek Dersler</h2><strong class="course-card-meta">HADİS · KELAM · TEFSİR</strong></div>
-      <span class="course-card-arrow">${icon('arrow')}</span></a>`+
-      `<a class="course-card extras-card" href="#sorular/ek-sorular">
-      <div><h2>Ek Sorular</h2><strong class="course-card-meta">${[...extraQuestionSets.values()].map(name=>esc(name.toLocaleUpperCase('tr-TR'))).join(' · ')||'HENÜZ EK SORU YOK'}</strong></div>
-      <span class="course-card-arrow">${icon('arrow')}</span></a>`;
+    const extraRows=courses.filter(([courseId])=>extraCourseIds.has(courseId))
+      .map(([courseId,name])=>`<li><a href="#${coursePath(courseId)}"><span>${esc(name)}</span>${icon('arrow')}</a></li>`).join('');
+    const questionRows=[...extraQuestionSets].map(([setId,name])=>
+      `<li><a href="#${practicePath('academy',setId)}"><span>${esc(name)}</span>${icon('arrow')}</a></li>`).join('');
+    const extras=`<div class="extra-sections">
+      <section class="extra-panel" aria-labelledby="extra-courses-title">
+        <div class="extra-panel-head"><h2 id="extra-courses-title">Ek Dersler</h2></div>
+        <ul>${extraRows}</ul>
+      </section>
+      <section class="extra-panel" aria-labelledby="extra-questions-title">
+        <div class="extra-panel-head"><h2 id="extra-questions-title">Ek Sorular</h2></div>
+        ${questionRows?`<ul>${questionRows}</ul>`:'<p class="extra-panel-empty">Henüz ek soru eklenmedi.</p>'}
+      </section>
+    </div>`;
     main.innerHTML=(inExtras?backLink('#sorular','Ders listesine dön'):'')+
       `<h1 class="course-list-heading">${inExtras?'Ek Dersler':'Çalışma Soruları'}</h1>`+
-      `<section class="course-grid" aria-label="Ders listesi">${cards}${inExtras?'':extras}</section>`;
+      `<section class="course-grid" aria-label="Ders listesi">${cards}</section>${inExtras?'':extras}`;
   }
 
   function openCoursePicker(currentCourse=inExtraQuestions()?activeCourse:catalogId()){

@@ -1294,7 +1294,8 @@ test('Din-Bilim yalnız 250 soruyla kalır, diğerleri Ek Sorular bölümünde k
   assert.equal(h.app.getState().bookmarks.length,0);
   h.nav('sorular');
   assert.match(h.html(),/Din-Bilim İlişkisi<\/h2><span class="course-card-meta">250 soru</);
-  assert.ok(h.html().indexOf('Ek Dersler')<h.html().indexOf('#sorular/ek-sorular'));
+  assert.ok(h.html().indexOf('Ek Dersler')<h.html().indexOf('Ek Sorular'));
+  assert.match(h.html(),/href="#ders\/din-bilim-iliskisi-4-sikli\/academy"/);
   h.nav('sorular/ek-sorular');
   assert.match(h.html(),/<h1 class="course-list-heading">Ek Sorular<\/h1>/);
   assert.match(h.html(),/592 soru/);
@@ -1543,6 +1544,21 @@ test('Ders seçici görünür kapatma işareti ve güvenilir çıkış yolları 
   h.app.actions['switch-course']('din-bilim-iliskisi');
   picker.click({target:{closest:selector=>selector==='[data-picker-current]'?{}:null}});
   assert.equal(picker.open,false);
+});
+test('Ek dersler ve ek soru setleri ana listeden doğrudan açılır',()=>{
+  const h=harness(published,fakeStorage(),true,true);
+  h.nav('sorular');
+  const panels=h.html().match(/<section class="extra-panel"[\s\S]*?<\/section>/g)||[];
+  assert.equal(panels.length,2);
+  assert.match(panels[0],/Ek Dersler/);assert.equal((panels[0].match(/<li>/g)||[]).length,3);
+  assert.match(panels[1],/Ek Sorular/);assert.equal((panels[1].match(/<li>/g)||[]).length,5);
+  for(const id of ['hadis','kelam','tefsir'])assert.ok(panels[0].includes(`href="#ders/${id}/academy"`),id);
+  for(const id of ['din-bilim-iliskisi-4-sikli','batida-islam-arastirmalari-ek','islam-ticaret-hukuku-ek','ornek-hadis-metinleri-ek','klasik-ve-cagdas-islami-dini-akimlar-ek']){
+    assert.ok(panels[1].includes(`href="#ders/${id}/academy"`),id);
+    h.nav(`ders/${id}/academy`);assert.ok(h.html().includes('<h1>'),id);
+  }
+  h.nav('sorular/ek-dersler');assert.match(h.html(),/Hadis.*Kelam.*Tefsir/s);
+  h.nav('sorular/ek-sorular');assert.match(h.html(),/Din-Bilim İlişkisi/);
 });
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 
