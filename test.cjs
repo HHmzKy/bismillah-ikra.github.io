@@ -595,8 +595,8 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
       const options=question.options.map(option=>option.text.trim());
       assert.ok(options.every(Boolean),question.id);
       assert.equal(new Set(options).size,options.length,question.id);
-      // İslam Ticaret sınav seti ve Akımlar dönem testleri kullanıcının Word dosyalarındaki gibi açıklamasız tutulur.
-      if(!['islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar'].includes(id))assert.ok(question.explanation?.trim(),question.id);
+      // İslam Ticaret sınav seti kullanıcının Word dosyasındaki gibi açıklamasız tutulur.
+      if(id!=='islam-ticaret-hukuku')assert.ok(question.explanation?.trim(),question.id);
       assert.doesNotMatch([question.stem, ...options, question.explanation||''].join(' '),/<\/?bdi\b/i,question.id);
     }
   }
@@ -854,8 +854,8 @@ test('Yayımlanan sorular cevap harfinden ayrı bir açıklama içerir',()=>{
   for(const [set,data] of [['din-bilim-ana',published],...Object.entries(h.window.PAYLASIM_COURSE_DATA)]){
     for(const question of [...data.questions,...(data.reinforcement||[])]){
       const explanation=question.explanation?.trim() || question.options[question.correct]?.explanation?.trim();
-      // İslam Ticaret sınav seti ve Akımlar dönem testleri açıklamasız gelir; bu yüzden açıklama zorunluluğu uygulanmaz.
-      if(['islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar'].includes(set))continue;
+      // İslam Ticaret sınav seti açıklamasız gelir; bu yüzden açıklama zorunluluğu uygulanmaz.
+      if(set==='islam-ticaret-hukuku')continue;
       assert.ok(explanation, set+' '+question.id);
       assert.doesNotMatch(explanation,/^(?:Kaynak testte|Bu soru için açıklama|(?:Orijinal|PDF) cevap anahtarı)/i,set+' '+question.id);
     }
@@ -1118,10 +1118,10 @@ test('Akımlar soruları Ek sorulardadır; eski kayıtlar ve denemeler birlikte 
     assert.equal(JSON.parse(storage.getItem('muskam-progress:'+id)).history.length,0);
   }
 });
-test('Akımlar ana seti 35 dönem testi sorusudur; haftalık ve Akademi bölümü yoktur',()=>{
+test('Akımlar ana seti 35 sınav sorusudur; haftalık ve Akademi bölümü yoktur',()=>{
   const h=harness(published,fakeStorage(),true),id='klasik-ve-cagdas-islami-dini-akimlar',set=h.window.PAYLASIM_COURSE_DATA[id];
   assert.equal(set.questions.length,35);
-  assert.equal(set.questions.map(q=>'ABCD'[q.correct]).join(''),'ACDBACDBADBACBDCABBBBCADBCDCACCBCBC');
+  assert.equal(set.questions.map(q=>'ABCD'[q.correct]).join(''),'BCBBABBBBBBBBBBBBBBBBBBBABBABBBCABB');
   assert.ok(set.questions.every((q,i)=>q.number===i+1&&q.options.length===4));
   h.nav('sorular');
   assert.match(h.html(),new RegExp('href="#ders/'+id+'/bank"'));
