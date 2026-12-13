@@ -141,10 +141,23 @@
   // Sınav dışında kalan sorular Ek sorular setine taşınır; kayıtları da birlikte taşınır.
   // Örnek Hadis Metinleri'nde iki yönlü taşıma: önceki haftalık sorular Ek'e, Sayılar ana sete.
   const splitCourses=new Map([['batida-islam-arastirmalari','batida-islam-arastirmalari-ek'],
-    ['ornek-hadis-metinleri','ornek-hadis-metinleri-ek'],['ornek-hadis-metinleri-ek','ornek-hadis-metinleri']]);
+    ['ornek-hadis-metinleri','ornek-hadis-metinleri-ek'],['ornek-hadis-metinleri-ek','ornek-hadis-metinleri'],
+    ['islam-ticaret-hukuku','islam-ticaret-hukuku-ek']]);
+  // Ana sette kalan iki eski soru: eski bir çalışma yalnız bunlara kırpılıp kaydedilmiş olabilir.
+  const keptOldIds=new Set(['S-05-15','S-14-03']);
+  const persistProgress=id=>{const p=courseProgress.get(id);if(consent&&M.persist(storage,p,true,progressKey(id)))knownRaw.set(progressKey(id),JSON.stringify(p));};
+  // Sorularının bir kısmı başka sete taşınmış yarım çalışma, kalan birkaç soruyla açılmaz.
+  function dropSplitRun(from,ids){
+    const source=courseProgress.get(from),runIds=source.activeRun?.ids;
+    if(!Array.isArray(runIds)||source.activeRun.finished)return;
+    const cut=from==='ornek-hadis-metinleri'&&runIds.length>1&&runIds.every(id=>keptOldIds.has(id));
+    if(!cut&&!runIds.some(id=>ids.has(id)))return;
+    delete source.activeRun;persistProgress(from);
+  }
   function moveSplitProgress(from){
     const to=splitCourses.get(from),ids=new Set(datasets[to].questions.map(q=>q.id));
     const source=courseProgress.get(from);
+    dropSplitRun(from,ids);
     const moved=Object.keys(source.records).filter(id=>ids.has(id)),marks=source.bookmarks.filter(id=>ids.has(id));
     if(!moved.length&&!marks.length)return;
     const target=loadCourseProgress(to);
@@ -155,9 +168,8 @@
     }
     target.bookmarks=[...new Set([...target.bookmarks,...marks])];
     source.bookmarks=source.bookmarks.filter(id=>!ids.has(id));
-    if(source.activeRun?.ids?.some(id=>ids.has(id)))delete source.activeRun;
     if(source.studyPosition&&ids.has(source.studyPosition.id))delete source.studyPosition;
-    if(consent)for(const key of [from,to]){const p=courseProgress.get(key);if(M.persist(storage,p,true,progressKey(key)))knownRaw.set(progressKey(key),JSON.stringify(p));}
+    persistProgress(from);persistProgress(to);
   }
   // Kaldırılan Sınava hazırlık sayfasındaki cevaplar, aynı soruların ana set kayıtlarına aktarılır.
   function movePreparationAnswers(progress){
@@ -179,6 +191,8 @@
       courseProgress.set(id,progress);
       if(splitCourses.has(id))moveSplitProgress(id);
       if(id==='ornek-hadis-metinleri')movePreparationAnswers(progress);
+      // Ek set ilk açılan olsa da ana dersteki eski kayıtlar buraya taşınsın.
+      if(id==='islam-ticaret-hukuku-ek')loadCourseProgress('islam-ticaret-hukuku');
     }
     return courseProgress.get(id);
   }

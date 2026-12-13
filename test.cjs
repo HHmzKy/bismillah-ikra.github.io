@@ -1068,6 +1068,33 @@ test('Örnek Hadis ana seti sınav sorularıdır; önceki haftalık sorular Ek s
   h.nav('ders/ornek-hadis-metinleri/exam');
   assert.doesNotMatch(h.html(),/Sınava hazırlık soruları/);
 });
+test('Eski setten yarım kalan çalışma birkaç soruyla açılmaz',()=>{
+  const plain=harness(published,fakeStorage(),true),sets=plain.window.PAYLASIM_COURSE_DATA;
+  const oldIds=Array.from([...sets['ornek-hadis-metinleri-ek'].questions.map(q=>q.id),'S-05-15','S-14-03']);
+  // Hiç cevaplanmamış eski çalışma ve daha önce 2 soruya kırpılıp kaydedilmiş hâli.
+  for(const ids of [oldIds,['S-05-15','S-14-03']]){
+    const storage=fakeStorage(),previous=M.empty('ders-testleri-v1');
+    previous.activeRun=M.createRun('quick',ids);
+    storage.setItem('muskam-consent','yes');
+    storage.setItem('muskam-progress:ornek-hadis-metinleri',JSON.stringify(previous));
+    const h=harness(published,storage,true);
+    h.nav('ders/ornek-hadis-metinleri/quick');h.flush();
+    assert.equal(h.app.getRun().ids.length,332);
+  }
+});
+test('İslam Ticaret eski kayıtları Ek sorulara taşınır',()=>{
+  for(const first of ['islam-ticaret-hukuku','islam-ticaret-hukuku-ek']){
+    const plain=harness(published,fakeStorage(),true),old=plain.window.PAYLASIM_COURSE_DATA['islam-ticaret-hukuku-ek'].questions[0];
+    const storage=fakeStorage(),previous=M.empty('ders-testleri-v1');
+    M.record(previous,old,old.correct,1,5);previous.bookmarks=[old.id];previous.activeRun=M.createRun('quick',[old.id]);
+    storage.setItem('muskam-consent','yes');
+    storage.setItem('muskam-progress:islam-ticaret-hukuku',JSON.stringify(previous));
+    const h=harness(published,storage,true);
+    h.nav('ders/'+first+'/bank');
+    const moved=JSON.parse(storage.getItem('muskam-progress:islam-ticaret-hukuku-ek'));
+    assert.equal(moved.records[old.id].lastCorrect,true,first);assert.deepEqual(moved.bookmarks,[old.id]);
+  }
+});
 test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   const h=harness(published,fakeStorage(),true);
   const navCount=()=>Number(h.node('nav').innerHTML.match(/<span>Tüm sorular<\/span><span class="nav-count">(\d+)<\/span>/)?.[1]);
