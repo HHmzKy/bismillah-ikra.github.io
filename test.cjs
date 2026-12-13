@@ -569,10 +569,10 @@ test('Hadis 8–11. hafta soruları haftalara ve cevaplara bağlıdır',()=>{
 test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeriyor',()=>{
   const h=harness(published,fakeStorage(),true),data=h.window.PAYLASIM_COURSE_DATA;
   assert.equal(Object.keys(data).length,14);
-  assert.equal(data['klasik-ve-cagdas-islami-dini-akimlar'].questions.length,0);
+  assert.equal(data['klasik-ve-cagdas-islami-dini-akimlar'].questions.length,35);
   assert.equal(data['klasik-ve-cagdas-islami-dini-akimlar-ek'].questions.length,276);
   const counts=Object.values(data).reduce((sum,course)=>sum+course.questions.length,0);
-  assert.equal(counts,3021);
+  assert.equal(counts,3056);
   for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar-ek','ornek-hadis-metinleri']){
     // Örnek Hadis 14. haftada sınav tarzına uyan bir önceki haftalık soru 21. soru olarak kalır.
     assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,id==='ornek-hadis-metinleri'?21:20,id);
@@ -595,8 +595,8 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
       const options=question.options.map(option=>option.text.trim());
       assert.ok(options.every(Boolean),question.id);
       assert.equal(new Set(options).size,options.length,question.id);
-      // İslam Ticaret sınav seti kullanıcının Word dosyasındaki gibi açıklamasız tutulur.
-      if(id!=='islam-ticaret-hukuku')assert.ok(question.explanation?.trim(),question.id);
+      // İslam Ticaret sınav seti ve Akımlar dönem testleri kullanıcının Word dosyalarındaki gibi açıklamasız tutulur.
+      if(!['islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar'].includes(id))assert.ok(question.explanation?.trim(),question.id);
       assert.doesNotMatch([question.stem, ...options, question.explanation||''].join(' '),/<\/?bdi\b/i,question.id);
     }
   }
@@ -854,8 +854,8 @@ test('Yayımlanan sorular cevap harfinden ayrı bir açıklama içerir',()=>{
   for(const [set,data] of [['din-bilim-ana',published],...Object.entries(h.window.PAYLASIM_COURSE_DATA)]){
     for(const question of [...data.questions,...(data.reinforcement||[])]){
       const explanation=question.explanation?.trim() || question.options[question.correct]?.explanation?.trim();
-      // İslam Ticaret sınav seti açıklamasız gelir; bu yüzden açıklama zorunluluğu uygulanmaz.
-      if(set==='islam-ticaret-hukuku')continue;
+      // İslam Ticaret sınav seti ve Akımlar dönem testleri açıklamasız gelir; bu yüzden açıklama zorunluluğu uygulanmaz.
+      if(['islam-ticaret-hukuku','klasik-ve-cagdas-islami-dini-akimlar'].includes(set))continue;
       assert.ok(explanation, set+' '+question.id);
       assert.doesNotMatch(explanation,/^(?:Kaynak testte|Bu soru için açıklama|(?:Orijinal|PDF) cevap anahtarı)/i,set+' '+question.id);
     }
@@ -1110,10 +1110,6 @@ test('Akımlar soruları Ek sorulardadır; eski kayıtlar ve denemeler birlikte 
     h.nav(first);
     if(first==='sorular/ek-sorular'){
       assert.match(h.html(),/Klasik ve Çağdaş İslami Dini Akımlar<\/h2><span class="course-card-meta">276 soru/);
-      h.nav('sorular');
-      assert.match(h.html(),new RegExp('href="#sorular/'+id+'"'));
-      h.nav('sorular/'+id);
-      assert.match(h.html(),/Bu dersin çalışma soruları henüz eklenmedi/);
       h.nav('ders/'+extraId+'/bank');
     }
     const moved=JSON.parse(storage.getItem('muskam-progress:'+extraId));
@@ -1121,6 +1117,19 @@ test('Akımlar soruları Ek sorulardadır; eski kayıtlar ve denemeler birlikte 
     assert.deepEqual(moved.bookmarks,[old.id]);assert.equal(moved.history.length,1);
     assert.equal(JSON.parse(storage.getItem('muskam-progress:'+id)).history.length,0);
   }
+});
+test('Akımlar ana seti 35 dönem testi sorusudur; haftalık ve Akademi bölümü yoktur',()=>{
+  const h=harness(published,fakeStorage(),true),id='klasik-ve-cagdas-islami-dini-akimlar',set=h.window.PAYLASIM_COURSE_DATA[id];
+  assert.equal(set.questions.length,35);
+  assert.equal(set.questions.map(q=>'ABCD'[q.correct]).join(''),'ACDBACDBADBACBDCABBBBCADBCDCACCBCBC');
+  assert.ok(set.questions.every((q,i)=>q.number===i+1&&q.options.length===4));
+  h.nav('sorular');
+  assert.match(h.html(),new RegExp('href="#ders/'+id+'/bank"'));
+  h.nav('ders/'+id+'/academy');h.flush();
+  assert.doesNotMatch(h.node('nav').innerHTML,/Haftalara göre sorular|Akademi/);
+  assert.equal((h.node('bank-results').innerHTML.match(/class="bank-item"/g)||[]).length,35);
+  h.nav('ders/'+id+'/quick');h.flush();
+  assert.deepEqual(Array.from(h.app.getRun().ids),Array.from(set.questions,q=>q.id));
 });
 test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   const h=harness(published,fakeStorage(),true);
@@ -1242,11 +1251,9 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
     for(const course of exported){
       if(course.id.startsWith('din-bilim-iliskisi'))continue;
       const extras=Object.values(ctx.window.PAYLASIM_COURSE_DATA).filter(set=>set.parentCourse===course.id);
-      // Ana sette sorusu olmayan derste dosya yalnız ek soruları içerir ve indirme Ek sorular sayfasındadır.
-      const onlyExtras=!ctx.window.PAYLASIM_COURSE_DATA[course.id].questions.length;
-      assert.equal(course.sets.length,extras.length+(onlyExtras?0:1),course.id);
-      extras.forEach((set,i)=>assert.deepEqual(course.sets[i+(onlyExtras?0:1)].questions.map(q=>q.id),Array.from(set.questions,q=>q.id)));
-      h.nav('ders/'+course.id+(onlyExtras?'-ek':'')+'/bank');
+      assert.equal(course.sets.length,extras.length+1,course.id);
+      extras.forEach((set,i)=>assert.deepEqual(course.sets[i+1].questions.map(q=>q.id),Array.from(set.questions,q=>q.id)));
+      h.nav('ders/'+course.id+'/bank');
       if(course.id==='islam-ticaret-hukuku'){
         // Sınav dosyası indirme adı değiştirilmeden gösterilir.
         assert.ok(h.html().includes('href="./sinav-sorulari/Islam%20Ticaret%20Hukuku%20Tam%20Set.docx'),course.id);
@@ -1259,7 +1266,7 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
       }else{
         assert.ok(h.html().includes('href="./soru-pdf/'+course.id+'.pdf"'),course.id);
         assert.ok(h.html().includes('href="./soru-word/'+course.id+'.docx"'),course.id);
-        assert.ok(h.html().includes(' - '+(onlyExtras?'Ek':'Tüm')+' Sorular.docx">Word indir'),course.id);
+        assert.ok(h.html().includes(' - Tüm Sorular.docx">Word indir'),course.id);
       }
       assert.equal(fs.readFileSync(path.join('dist','soru-word',course.id+'.docx')).readUInt32LE(0),0x04034b50,course.id);
     }

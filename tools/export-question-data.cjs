@@ -23,8 +23,6 @@ const data = global.PaylasimCatalog.courses.map(([id, name]) => {
     { name: 'Önceki haftalık sorular', topics: main.topics, questions: main.questions },
     ...extraSets.map(set => ({ name: 'Ek soru setleri', topics: set.topics, questions: set.questions }))
   ] };
-  // Ana sette sorusu olmayan derste boş başlık yazılmaz.
-  if (!main.questions.length) return { id, name, sets: extraSets.map(set => ({ name: 'Ek sorular', topics: set.topics, questions: set.questions })) };
   return { id, name, sets: [
     { name: extraSets.length ? 'Ana sorular' : 'Haftalık sorular', topics: main.topics, questions: main.questions },
     ...extraSets.map(set => ({ name: 'Ek sorular', topics: set.topics, questions: set.questions }))
