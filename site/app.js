@@ -684,7 +684,7 @@
     return `<section class="panel prep-toolbar">
       <div class="prep-downloads"><a class="secondary" href="${viewer}">PDF aç</a><a class="secondary" href="${pdf}" download>PDF indir</a><a class="secondary" href="${esc(window.EXAM_PREPARATION_WORD_URL||word)}" download>Word indir</a></div>
         <details class="exam-format">
-          <summary>Sınav nasıl olacak?</summary>
+          <summary><span>Sınav nasıl olacak?</span><span class="exam-format-toggle" aria-hidden="true"><span class="exam-format-show">Göster</span><span class="exam-format-hide">Gizle</span><svg viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"></path></svg></span></summary>
           <div class="exam-format-content">
             <p><strong>13. derste yapılan açıklamaya göre</strong> sınavda 20 kısa, dört şıklı soru olacak. Her sorunun tek doğru cevabı var.</p>
             <ul>
