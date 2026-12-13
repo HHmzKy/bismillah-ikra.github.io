@@ -160,6 +160,7 @@
 
 @media (max-width: 700px) {
   .extra-sections { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .extra-panel:last-child { order: -1; }
 }
 
 @media (max-width: 620px) {
