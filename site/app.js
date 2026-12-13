@@ -713,6 +713,23 @@
         </details>
     </section>`;
   }
+  // Güncel Fıkhi Problemler: 15. dersteki sınav açıklaması haftalık sayfanın başında durur.
+  function guncelFikihExamInfo(){
+    return `<section class="panel prep-toolbar">
+        <details class="exam-format">
+          <summary><span>Sınav nasıl olacak?</span><span class="exam-format-toggle" aria-hidden="true"><span class="exam-format-show">Göster</span><span class="exam-format-hide">Gizle</span><svg viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"></path></svg></span></summary>
+          <div class="exam-format-content">
+            <p><strong>15. derste yapılan açıklamaya göre:</strong></p>
+            <ul>
+              <li><strong>Anlatılan konulardan sorulacak.</strong> Bir öğrenci, sınavda her konu için bütün mezheplerin görüşlerinin sorulup sorulmayacağını sordu. Hoca, kitabı olanların kitaptan, videoları izleyenlerin videolardan takip ettiği şekilde derste neyi anlattıysa onu soracağını ve soruları genellikle bu şekilde ifade edeceğini söyledi: “Endişeye mahal yok.”</li>
+              <li><strong>Ağırlık Hanefî mezhebinde.</strong> Sorular genellikle Hanefî ağırlıklı olacak. Örneğin “Aşağıdakilerden hangisi Hanefî mezhebine göre caizdir?” diye sorulabilir.</li>
+              <li><strong>Diğer mezhepler, dikkat çekici bir görüş varsa.</strong> Mâlikî mezhebinde can alıcı, vurucu bir görüş bulunan meselelerde diğer mezheplere daha çok başvurulacak. Hiçbir mezhebin cevaz vermediği bir meseleye yalnız Zâhirî mezhebi cevaz veriyorsa “Aşağıdakilerden hangisi şu meseleye cevaz verir?” gibi bir soru gelebilir.</li>
+              <li><strong>Amaç dikkatli okumak.</strong> Hoca, bunun daha dikkatli okumayı sağlamak için olduğunu söyledi. Dipnottan soru sorarak öğrencileri ağır bir imtihana tabi tutmak gibi bir niyeti olmadığını da ekledi.</li>
+            </ul>
+          </div>
+        </details>
+    </section>`;
+  }
   function academy(){
     if(!D.topics.length){main.innerHTML=emptyContent('AKADEMİ','Henüz ders eklenmedi','Dersler eklendiğinde burada listelenecek.');return;}
     if(D.weekly){
@@ -721,7 +738,7 @@
       const groupLabel=D.topicLabel?'başlık':'hafta';
       // Güncel Fıkhi Problemler'de 14. hafta iptal; hafta sayısı gösterilmez.
       const weekCount=catalogId()==='guncel-fikhi-problemler'?'':activeCourse==='ornek-hadis-metinleri'?` · ${D.topics.filter(t=>t.id.startsWith('hafta-')).length} hafta ve Sayılar`:` · ${D.topics.length} ${groupLabel}`;
-      const examInfo=activeCourse==='ornek-hadis-metinleri'?ornekHadisExamInfo():'';
+      const examInfo=activeCourse==='ornek-hadis-metinleri'?ornekHadisExamInfo():catalogId()==='guncel-fikhi-problemler'&&!isExtraSet()?guncelFikihExamInfo():'';
       main.innerHTML=back+heading(courseTitle(false),title,`${D.questions.length} soru${weekCount}`)+examInfo+studyControls()+weekCards();
       return;
     }
