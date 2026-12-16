@@ -1131,6 +1131,15 @@ test('Akımlar ana seti 35 sınav sorusudur; haftalık ve Akademi bölümü yokt
   h.nav('ders/'+id+'/quick');h.flush();
   assert.deepEqual(Array.from(h.app.getRun().ids),Array.from(set.questions,q=>q.id));
 });
+test('Örnek Hadis sınav PDF görüntüleyicisi soru sayfasına geri döner',()=>{
+  const h=harness(published,fakeStorage(),true);
+  h.nav('ders/ornek-hadis-metinleri/academy');
+  const viewer=decodeURIComponent(h.html().match(/href="\.\/dersler\/pdf\.html\?[^"]*back=([^"]*)"/)[1]);
+  const source=fs.readFileSync('site/dersler/pdf-viewer.mjs','utf8');
+  assert.equal(viewer,'#ders/ornek-hadis-metinleri/academy');
+  assert.ok(source.includes("back === questionBack"),'görüntüleyici soru sayfasına dönüşe izin vermeli');
+  assert.ok(source.includes("const questionBack = '"+viewer+"'"));
+});
 test('Tüm sorular menüsü ana ve ek soruların toplamını gösterir',()=>{
   const h=harness(published,fakeStorage(),true);
   const navCount=()=>Number(h.node('nav').innerHTML.match(/<span>Tüm sorular<\/span><span class="nav-count">(\d+)<\/span>/)?.[1]);
