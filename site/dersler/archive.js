@@ -32,6 +32,7 @@
   // Her bölümün ilave dosyaları, son eklenenden başlayarak sıralanır.
   const additionalOrder = {
     'ornek-hadis-metinleri/calisma-dosyalari': [
+      'Arapça Sıra Sayıları 1-30.pdf',
       'Örnek Hadis Metinleri - 30 Hadis Renkli Kelime Çeviri.pdf',
       'Arapça Sayılar.pdf',
       'Ezberlenmesi Tavsiye Edilen Hadisler.pdf'
