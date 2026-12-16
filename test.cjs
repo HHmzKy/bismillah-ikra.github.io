@@ -572,7 +572,7 @@ test('Aktarılan sorular geçerli şıklar, cevap anahtarı ve açıklama içeri
   assert.equal(data['klasik-ve-cagdas-islami-dini-akimlar'].questions.length,35);
   assert.equal(data['klasik-ve-cagdas-islami-dini-akimlar-ek'].questions.length,276);
   const counts=Object.values(data).reduce((sum,course)=>sum+course.questions.length,0);
-  assert.equal(counts,3056);
+  assert.equal(counts,3076);
   for(const id of ['din-bilim-iliskisi','islam-ticaret-hukuku-ek','klasik-ve-cagdas-islami-dini-akimlar-ek','ornek-hadis-metinleri']){
     // Örnek Hadis 14. haftada sınav tarzına uyan bir önceki haftalık soru 21. soru olarak kalır.
     assert.equal(data[id].questions.filter(q=>q.topic==='hafta-14').length,id==='ornek-hadis-metinleri'?21:20,id);
@@ -1591,6 +1591,24 @@ test('Ek dersler ve ek soru setleri ana listeden doğrudan açılır',()=>{
   }
   h.nav('sorular/ek-dersler');assert.match(h.html(),/Hadis.*Kelam.*Tefsir/s);
   h.nav('sorular/ek-sorular');assert.match(h.html(),/Din-Bilim İlişkisi/);
+});
+test('Tefsir 14. hafta soruları ve ders dosyaları doğru bölümlerdedir',()=>{
+  const h=harness(published,fakeStorage(),true,true),set=h.window.PAYLASIM_COURSE_DATA.tefsir;
+  const files=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files;
+  const questions=set.questions.filter(question=>question.topic==='hafta-14');
+  assert.equal(questions.length,20);
+  assert.equal(set.topics.filter(topic=>topic.id==='hafta-14').length,1);
+  assert.deepEqual(Array.from(questions,q=>q.number),Array.from({length:20},(_,i)=>i+1));
+  assert.ok(questions.every(q=>q.options.length===4&&q.correct>=0&&q.correct<4&&q.explanation));
+  for(const folder of ['ders-notlari','calisma-dosyalari']){
+    const matches=files.filter(item=>item.course==='tefsir'&&item.folder===folder&&item.name.startsWith('14.'));
+    assert.equal(matches.length,1,folder);
+    assert.ok(matches[0].url&&matches[0].wordUrl&&!matches[0].testUrl,folder);
+  }
+  h.nav('ders/tefsir/lesson/hafta-14');
+  assert.match(h.html(),/14\. Hafta/);
+  assert.equal((h.html().match(/class="bank-item"/g)||[]).length,20);
+  assert.ok(h.html().includes(questions[0].stem));
 });
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 
