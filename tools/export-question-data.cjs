@@ -23,11 +23,16 @@ const data = global.PaylasimCatalog.courses.map(([id, name]) => {
     { name: 'Önceki haftalık sorular', topics: main.topics, questions: main.questions },
     ...extraSets.map(set => ({ name: 'Ek soru setleri', topics: set.topics, questions: set.questions }))
   ] };
+  // Ana ders dosyasında yalnız ana sorular durur; Ek sorular kendi dosyasında (aşağıda) ayrı verilir.
   return { id, name, sets: [
-    { name: extraSets.length ? 'Ana sorular' : 'Haftalık sorular', topics: main.topics, questions: main.questions },
-    ...extraSets.map(set => ({ name: 'Ek sorular', topics: set.topics, questions: set.questions }))
+    { name: main.noAcademy ? 'Sınav soruları' : 'Haftalık sorular', topics: main.topics, questions: main.questions }
   ] };
 });
+for (const course of data.filter(item => item.id !== 'din-bilim-iliskisi')) {
+  const extraSets = Object.values(sets).filter(set => set.parentCourse === course.id);
+  if (extraSets.length) data.push({ id: course.id + '-ek-sorular', name: course.name + ' - Ek Sorular',
+    sets: extraSets.map(set => ({ name: 'Ek sorular', topics: set.topics, questions: set.questions })) });
+}
 const dinBilim = data.find(course => course.id === 'din-bilim-iliskisi');
 data.push({ id: dinBilim.id + '-ek-sorular', name: dinBilim.name + ' - Ek Sorular', sets: dinBilim.archive });
 delete dinBilim.archive;

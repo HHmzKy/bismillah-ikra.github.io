@@ -1250,9 +1250,22 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
     const h=harness(published,fakeStorage(),true,true);
     for(const course of exported){
       if(course.id.startsWith('din-bilim-iliskisi'))continue;
-      const extras=Object.values(ctx.window.PAYLASIM_COURSE_DATA).filter(set=>set.parentCourse===course.id);
-      assert.equal(course.sets.length,extras.length+1,course.id);
-      extras.forEach((set,i)=>assert.deepEqual(course.sets[i+1].questions.map(q=>q.id),Array.from(set.questions,q=>q.id)));
+      const data=ctx.window.PAYLASIM_COURSE_DATA;
+      // Ek sorular dosyası: yalnız o dersin ek setindeki sorular.
+      if(course.id.endsWith('-ek-sorular')){
+        const parent=course.id.slice(0,-'-ek-sorular'.length),extra=data[parent+'-ek'];
+        assert.equal(course.sets.length,1,course.id);
+        assert.deepEqual(course.sets[0].questions.map(q=>q.id),Array.from(extra.questions,q=>q.id),course.id);
+        h.nav('ders/'+parent+'-ek/bank');
+        assert.ok(h.html().includes('href="./soru-pdf/'+course.id+'.pdf"'),course.id);
+        assert.ok(h.html().includes('href="./soru-word/'+course.id+'.docx"'),course.id);
+        assert.ok(h.html().includes(' - Ek Sorular.docx">Word indir'),course.id);
+        assert.equal(fs.readFileSync(path.join('dist','soru-word',course.id+'.docx')).readUInt32LE(0),0x04034b50,course.id);
+        continue;
+      }
+      // Ana ders dosyasında yalnız ana sorular bulunur; ek sorular ayrı dosyadadır.
+      assert.equal(course.sets.length,1,course.id);
+      assert.deepEqual(course.sets[0].questions.map(q=>q.id),Array.from(data[course.id].questions,q=>q.id),course.id);
       h.nav('ders/'+course.id+'/bank');
       if(course.id==='islam-ticaret-hukuku'){
         // Sınav dosyası indirme adı değiştirilmeden gösterilir.
@@ -1270,13 +1283,16 @@ test('Ders indirmeleri ana ve ek soru kümelerini PDF ve Word olarak sunar',()=>
       }
       assert.equal(fs.readFileSync(path.join('dist','soru-word',course.id+'.docx')).readUInt32LE(0),0x04034b50,course.id);
     }
-    // Örnek Hadis Ek sorular seti, diğer derslerin Ek sorular setleri gibi ayrı indirme göstermez; ders dosyası ikisini birlikte içerir.
+    // Ek sorular sayfası ana dersin dosyasını değil kendi dosyasını indirir.
     h.nav('ders/ornek-hadis-metinleri-ek/bank');
     assert.doesNotMatch(h.html(),/soru-word\/ornek-hadis-metinleri\.docx/);
+    assert.deepEqual(exported.filter(c=>c.id.endsWith('-ek-sorular')).map(c=>c.id).sort(),['batida-islam-arastirmalari-ek-sorular','din-bilim-iliskisi-ek-sorular','islam-ticaret-hukuku-ek-sorular','klasik-ve-cagdas-islami-dini-akimlar-ek-sorular','ornek-hadis-metinleri-ek-sorular']);
+    assert.equal(exported.find(c=>c.id==='klasik-ve-cagdas-islami-dini-akimlar').sets[0].questions.length,35);
+    assert.equal(exported.find(c=>c.id==='klasik-ve-cagdas-islami-dini-akimlar-ek-sorular').sets[0].questions.length,276);
     assert.equal(exported.find(c=>c.id==='din-bilim-iliskisi').sets[0].questions.length,250);
     assert.deepEqual(exported.find(c=>c.id==='din-bilim-iliskisi-ek-sorular').sets.map(s=>s.questions.length),[250,342]);
     assert.equal(exported.find(c=>c.id==='ornek-hadis-metinleri').sets[0].questions.length,332);
-    assert.equal(exported.find(c=>c.id==='ornek-hadis-metinleri').sets[1].questions.length,294);
+    assert.equal(exported.find(c=>c.id==='ornek-hadis-metinleri-ek-sorular').sets[0].questions.length,294);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('Din-Bilim yalnız 250 soruyla kalır, diğerleri Ek Sorular bölümünde kayıtlarıyla açılır',()=>{
