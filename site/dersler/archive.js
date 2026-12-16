@@ -29,9 +29,27 @@
   let fileListState = 'loading';
 
   const weekNumber = name => { const match = /^(\d+)\./.exec(name); return match ? Number(match[1]) : -1; };
+  // Her bölümün ilave dosyaları, son eklenenden başlayarak sıralanır.
+  const additionalOrder = {
+    'ornek-hadis-metinleri/calisma-dosyalari': [
+      'Örnek Hadis Metinleri - 30 Hadis Renkli Kelime Çeviri.pdf',
+      'Arapça Sayılar.pdf',
+      'Ezberlenmesi Tavsiye Edilen Hadisler.pdf'
+    ]
+  };
   function forFolder(course, folder) {
+    const additional = additionalOrder[`${course}/${folder}`];
     return files.filter(file => file.course === course && file.folder === folder)
-      .sort((left, right) => weekNumber(right.name) - weekNumber(left.name) || fileNameOrder.compare(left.name, right.name));
+      .sort((left, right) => {
+        if (additional) {
+          const leftIndex = additional.indexOf(left.name), rightIndex = additional.indexOf(right.name);
+          const leftExtra = leftIndex !== -1 || weekNumber(left.name) === -1;
+          const rightExtra = rightIndex !== -1 || weekNumber(right.name) === -1;
+          if (leftExtra !== rightExtra) return leftExtra ? -1 : 1;
+          if (leftExtra) return leftIndex - rightIndex || fileNameOrder.compare(left.name, right.name);
+        }
+        return weekNumber(right.name) - weekNumber(left.name) || fileNameOrder.compare(left.name, right.name);
+      });
   }
 
   function archiveNav({ course, extras = false }) {

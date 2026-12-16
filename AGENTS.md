@@ -5,6 +5,7 @@
 - Açık/koyu tema düğmesi yalnız ilk ana sayfada görünmeli. Tema tercihi ilerleme kaydından bağımsız olarak aynı tarayıcıda korunmalı ve ders arşivi ile PDF görüntüleyicisi dahil bütün sayfalara uygulanmalı. Üst menüdeki Ders Dosyaları ve Çalışma Soruları metinlerinin yanında simge kullanma.
 - Ana sayfanın üst satırında solda İkra, ortada tam Besmele ve sağda tema düğmesi yer almalı. İkra ile Besmele aynı yazı tipi, yazı boyutu ve kutu stilini kullanmalı. Diğer bölümlerde sağdaki Ana Sayfa bağlantısı, iki satırlı bölüm adları ve kısa Besmele korunmalı. Ders Dosyaları ve Çalışma Soruları arasında kısa Besmele aynı boyutta kalmalı.
 - Ders Dosyaları ve Çalışma Soruları listelerinde başlık yazı tipini ve kartların üstündeki boşluğu eşit tut. Sınav takviminde kullanıcının verdiği tarih, gün, saat ve ders adlarını koru.
+- Kullanıcının belirttiği ders bölümüne ilave dosya eklerken, ilave dosyaları haftalık dosyaların üstünde ve son ekleneni en başta göster; ilgili bölümün `additionalOrder` listesini güncelle.
 - Mobil soru metinleri 18 px, seçenekler en az 16 px olmalı. Satır aralıklarını rahat tut. Uzun ders adları ve Arapça metinler kesilmeden satıra geçmeli.
 - Mobil düğmelerin ve seçim alanlarının dokunma yüksekliği en az 44 px olmalı.
 - Mobil çalışma menüsü ve soru filtreleri başlangıçta kapalı olmalı. Açıldıklarında belge akışında yer kaplamalı, soruların üzerini örtmemeli. Birini açarken diğerini kapat. Masaüstünde çalışma menüsü ve filtrelere doğrudan erişim sağla.
