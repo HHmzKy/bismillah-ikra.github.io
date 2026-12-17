@@ -1610,5 +1610,13 @@ test('Tefsir 14. hafta soruları ve ders dosyaları doğru bölümlerdedir',()=>
   assert.equal((h.html().match(/class="bank-item"/g)||[]).length,20);
   assert.ok(h.html().includes(questions[0].stem));
 });
+test('İslam Ticaret Hukuku 211 soru açıklamaları dosyası çalışma dosyalarında haftalıkların üstündedir',()=>{
+  const files=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files;
+  const record=files.find(file=>file.course==='islam-ticaret-hukuku'&&file.folder==='calisma-dosyalari'&&file.name==='İslam Ticaret Hukuku 211 Soru Açıklamaları.pdf');
+  assert.ok(record?.url&&record.size>4000000);
+  assert.ok(fs.existsSync('dist'+decodeURIComponent(record.url)));
+  const source=fs.readFileSync('site/dersler/archive.js','utf8');
+  assert.match(source,/'islam-ticaret-hukuku\/calisma-dosyalari': \[\s*'İslam Ticaret Hukuku 211 Soru Açıklamaları\.pdf'/);
+});
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 

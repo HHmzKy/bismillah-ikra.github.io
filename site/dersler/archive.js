@@ -31,6 +31,9 @@
   const weekNumber = name => { const match = /^(\d+)\./.exec(name); return match ? Number(match[1]) : -1; };
   // Her bölümün ilave dosyaları, son eklenenden başlayarak sıralanır.
   const additionalOrder = {
+    'islam-ticaret-hukuku/calisma-dosyalari': [
+      'İslam Ticaret Hukuku 211 Soru Açıklamaları.pdf'
+    ],
     'ornek-hadis-metinleri/calisma-dosyalari': [
       'Arapça Sıra Sayıları 1-30.pdf',
       'Örnek Hadis Metinleri - 30 Hadis Renkli Kelime Çeviri.pdf',
