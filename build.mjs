@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { buildLessonArchive } from './tools/build-lesson-archive.mjs';
-import { buildPdfAssets } from './tools/pdf-release-assets.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const source = join(root, 'site');
@@ -27,7 +26,6 @@ try {
   execFileSync(process.execPath, [
     join(root, 'tools/build-question-pdfs.mjs'), join(staging, 'soru-pdf'), join(staging, 'soru-word')
   ], { stdio: 'inherit' });
-  await buildPdfAssets(root, staging, wordOutput);
   const release = randomUUID();
   const versioned = path => path.split('?')[0] + '?v=' + release;
   for (const page of ['index.html', 'dersler/index.html', 'dersler/pdf.html']) {

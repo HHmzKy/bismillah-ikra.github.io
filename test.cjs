@@ -1618,21 +1618,5 @@ test('İslam Ticaret Hukuku 211 soru açıklamaları dosyası çalışma dosyala
   const source=fs.readFileSync('site/dersler/archive.js','utf8');
   assert.match(source,/'islam-ticaret-hukuku\/calisma-dosyalari': \[\s*'İslam Ticaret Hukuku 211 Soru Açıklamaları\.pdf'/);
 });
-test('PDF indir bağlantıları derlenen sitede Releases adresine gider',()=>{
-  const h=harness(published,fakeStorage(),true,true),base='https://github.com/bismillah-ikra/bismillah-ikra.github.io/releases/download/';
-  const window={};new Function('window',fs.readFileSync('dist/pdf-downloads.js','utf8'))(window);
-  h.window.PDF_DOWNLOADS=window.PDF_DOWNLOADS;
-  const link=()=>h.html().match(/href="([^"]+)" download[^>]*>PDF indir/)[1];
-  for(const [route,tag] of [['ders/tefsir/bank','pdf-soru/tefsir-'],['ders/din-bilim-iliskisi/bank','pdf-soru/din-bilim-iliskisi-250-soru-sinav-icin-'],
-      ['ders/islam-ticaret-hukuku/bank','pdf-soru/islam-ticaret-hukuku-tam-set-'],['ders/ornek-hadis-metinleri-ek/bank','pdf-soru/ornek-hadis-metinleri-ek-sorular-'],
-      ['ders/ornek-hadis-metinleri/academy','pdf-ders-ornek-hadis-metinleri/ornek-hadis-metinleri-sinav-sorulari-']]){
-    h.nav(route);
-    assert.ok(link().startsWith(base+tag),route+' '+link());
-  }
-  h.nav('ders/ornek-hadis-metinleri/academy');
-  assert.match(h.html(),/href="\.\/dersler\/pdf\.html\?file=\.%2Fmaterials/,'görüntüleyici dosyayı siteden okur');
-  const lesson=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files.find(file=>file.name==='İslam Ticaret Hukuku 211 Soru Açıklamaları.pdf');
-  assert.match(window.PDF_DOWNLOADS[decodeURIComponent(lesson.url.slice(1))],/pdf-ders-islam-ticaret-hukuku\/islam-ticaret-hukuku-211-soru-aciklamalari-[a-f0-9]{8}\.pdf$/);
-});
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 

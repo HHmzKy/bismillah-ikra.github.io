@@ -2,8 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
-// Word packages and downloadable PDFs are stored as immutable release assets.
-// GitHub counts the downloads of every asset.
+// Word packages are stored as immutable release assets, outside the Pages artifact.
 // Never delete or overwrite an asset: the currently published site may use it.
 const token = process.env.GITHUB_TOKEN;
 const repository = process.env.GITHUB_REPOSITORY;
@@ -26,15 +25,12 @@ async function request(url, options = {}, allow404 = false) {
 }
 
 const root = join(process.cwd(), '.word-release-assets');
-const readList = async name => JSON.parse(await readFile(join(root, name), 'utf8'));
-const words = await readList('assets.json'), pdfs = await readList('pdf-assets.json');
-if (!words.length || !pdfs.length) throw new Error('No Word or PDF assets were produced.');
-const assets = [...words, ...pdfs];
-const contentType = name => name.endsWith('.pdf') ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const assets = JSON.parse(await readFile(join(root, 'assets.json'), 'utf8'));
+if (!assets.length) throw new Error('No Word assets were produced.');
 for (const tag of [...new Set(assets.map(asset => asset.tag))]) {
   let response = await request(`${api}/releases/tags/${encodeURIComponent(tag)}`, {}, true);
   if (response.status === 404) {
-    response = await request(`${api}/releases`, { method: 'POST', body: JSON.stringify({ tag_name: tag, target_commitish: process.env.GITHUB_SHA, name: `${tag.startsWith('pdf-') ? 'PDF indirmeleri' : 'Ders Word arşivi'} — ${tag.replace(/^(?:ders-word|pdf-ders|pdf)-/, '')}`, prerelease: true, make_latest: 'false' }) });
+    response = await request(`${api}/releases`, { method: 'POST', body: JSON.stringify({ tag_name: tag, target_commitish: process.env.GITHUB_SHA, name: `Ders Word arşivi — ${tag.slice(10)}`, prerelease: true, make_latest: 'false' }) });
     await sleep(1000);
   }
   const release = await response.json();
@@ -49,18 +45,16 @@ for (const tag of [...new Set(assets.map(asset => asset.tag))]) {
   for (const asset of wanted) {
     const existing = known.get(asset.name);
     if (existing) {
-      // Soru PDF'leri içerik anahtarıyla adlandırılır; yeniden derlemede baytları farklı olabilir.
-      if (asset.keyed) continue;
       if (existing.size !== asset.size || (existing.digest && existing.digest !== `sha256:${asset.sha256}`)) throw new Error(`Existing release asset differs: ${asset.name}`);
       continue;
     }
     const data = await readFile(join(root, tag, asset.name));
     if (data.length !== asset.size || createHash('sha256').update(data).digest('hex') !== asset.sha256) throw new Error(`Local Word asset differs: ${asset.name}`);
     const url = release.upload_url.split('{')[0] + '?name=' + encodeURIComponent(asset.name);
-    const uploaded = await (await request(url, { method: 'POST', headers: { 'Content-Type': contentType(asset.name) }, body: data })).json();
+    const uploaded = await (await request(url, { method: 'POST', headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }, body: data })).json();
     if (uploaded.size !== asset.size || (uploaded.digest && uploaded.digest !== `sha256:${asset.sha256}`)) throw new Error(`Uploaded Word asset differs: ${asset.name}`);
     known.set(asset.name, uploaded);
     await sleep(1000);
   }
-  console.log(`${tag}: ${wanted.length} dosya doğrulandı.`);
+  console.log(`${tag}: ${wanted.length} Word dosyası doğrulandı.`);
 }
