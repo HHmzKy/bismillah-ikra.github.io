@@ -695,13 +695,15 @@
     </div>`;
   }
   // Örnek Hadis Metinleri: sınav açıklaması ve sınav sorularının Word/PDF dosyaları haftalık sayfanın başında durur.
+  // Derlenen sitede PDF indirmeleri GitHub Releases'ten yapılır (indirme sayısı orada tutulur).
+  const releasePdf=href=>window.PDF_DOWNLOADS?.[decodeURIComponent(href.replace(/^\.?\//,''))];
   function ornekHadisExamInfo(){
     const base='./materials/ornek-hadis-metinleri/sinav-hazirligi/';
     const filename=encodeURIComponent('Örnek Hadis Metinleri Sınav Soruları');
     const pdf=base+filename+'.pdf', word=base+filename+'.docx';
     const viewer='./dersler/pdf.html?file='+encodeURIComponent(pdf)+'&back='+encodeURIComponent(practiceHref('academy','ornek-hadis-metinleri'));
     return `<section class="panel prep-toolbar">
-      <div class="prep-downloads"><a class="secondary" href="${viewer}">PDF aç</a><a class="secondary" href="${pdf}" download>PDF indir</a><a class="secondary" href="${esc(window.EXAM_PREPARATION_WORD_URL||word)}" download>Word indir</a></div>
+      <div class="prep-downloads"><a class="secondary" href="${viewer}">PDF aç</a><a class="secondary" href="${esc(releasePdf(pdf)||pdf)}" download>PDF indir</a><a class="secondary" href="${esc(window.EXAM_PREPARATION_WORD_URL||word)}" download>Word indir</a></div>
         <details class="exam-format">
           <summary><span>Sınav nasıl olacak?</span><span class="exam-format-toggle" aria-hidden="true"><span class="exam-format-show">Göster</span><span class="exam-format-hide">Gizle</span><svg viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"></path></svg></span></summary>
           <div class="exam-format-content">
@@ -855,7 +857,7 @@
     return `<section class="question-downloads${note?' exam-note':''}"${note?' role="note"':''}>
       <div>${note?`<span class="exam-note-label">${note}</span>`:''}<strong>${title}</strong><p>${description}</p></div>
       <div class="question-download-actions">
-        <a class="secondary" href="${esc(files.pdf)}${downloadVersion}" download="${filename}.pdf">PDF indir ↓</a>
+        <a class="secondary" href="${esc(releasePdf(files.pdf)||files.pdf+downloadVersion)}" download="${filename}.pdf">PDF indir ↓</a>
         <a class="secondary" href="${esc(files.word)}${downloadVersion}" download="${filename}.docx">Word indir ↓</a>
       </div>
     </section>`;

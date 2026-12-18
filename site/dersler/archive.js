@@ -94,7 +94,10 @@
 
   function downloadActions(record) {
     const fileName = esc(record.name);
-    const pdf = `<a class="file-action" href="${esc(record.url)}?v=${encodeURIComponent(record.version)}" download="${fileName}" aria-label="${fileName} PDF dosyasını indir">${icon('download')}PDF indir</a>`;
+    // Derlenen sitede indirme GitHub Releases'ten yapılır (indirme sayısı orada tutulur).
+    const release = window.PDF_DOWNLOADS?.[decodeURIComponent(record.url.slice(1))];
+    const pdfHref = release ? esc(release) : `${esc(record.url)}?v=${encodeURIComponent(record.version)}`;
+    const pdf = `<a class="file-action" href="${pdfHref}" download="${fileName}" aria-label="${fileName} PDF dosyasını indir">${icon('download')}PDF indir</a>`;
     if (!record.wordUrl) return pdf;
 
     return `<details class="file-download">

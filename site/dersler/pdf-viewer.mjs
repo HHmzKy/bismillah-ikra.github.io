@@ -32,7 +32,7 @@ try {
   if (/^[a-f0-9]{16}$/.test(requestedVersion)) source.searchParams.set('v', requestedVersion);
   const filename = decodeURIComponent(source.pathname.split('/').pop()).replace(/^[a-f0-9-]{36}-/i, '');
   document.getElementById('name').textContent = filename;
-  download.href = source.href;
+  download.href = window.PDF_DOWNLOADS?.[decodeURIComponent(source.pathname.slice(1))] || source.href;
   download.download = filename;
   download.hidden = false;
   browserOpen.href = source.href;
