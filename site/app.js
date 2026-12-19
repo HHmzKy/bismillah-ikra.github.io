@@ -907,6 +907,18 @@
     if(run&&!run.finished&&!replaceSameWeek)return confirm('Yeni çalışma başlatılsın mı?', 'Devam eden çalışma kapanır; kaydedilmiş cevapların ve diğer sonuçların korunur.',begin);
     begin();
   }
+  // "Tek tek soru çöz" dersin bütün sorularını açar. Yarım kalan küçük çalışma varsa
+  // cevapları, süreleri ve kalınan soru korunarak bütün sorulara genişletilir.
+  function solveAll(){
+    const ids=D.questions.map(q=>q.id);
+    if(!run||run.finished)return start('quick',ids);
+    const open=new Set(run.ids);
+    if(ids.every(id=>open.has(id)))return navigate('run');
+    const all=new Set(ids),keep=entries=>Object.fromEntries(Object.entries(entries||{}).filter(([id])=>all.has(id)));
+    run={...run,type:'quick',ids,index:Math.max(0,ids.indexOf(run.ids[run.index])),answers:keep(run.answers),times:keep(run.times),
+      flags:run.flags.filter(id=>all.has(id)),recordBaselines:keep(run.recordBaselines),tickAt:Date.now()};
+    paletteFilter='all';paletteOpen=false;teacherContext=null;markRunPosition();save();navigate('run');
+  }
   function explanation(q,inline=false,noBack=false){
     if(q.explanation)return `<section class="explanations"><h3>Cevap açıklaması</h3><p>${rich(q.explanation)}</p>${inline||noBack?'':`<div class="actions">${backLink(practiceHref('lesson/'+q.topic),D.topicLabel?'Başlığın sorularına dön':D.weekly?'Haftanın sorularına dön':'Konuya dön')}</div>`}</section>`;
     if(!q.options.some(option=>option.explanation)){
@@ -1109,7 +1121,7 @@
     else if(page==='quick'){
       if(!D.questions.length)main.innerHTML=emptyContent('HIZLI ÇÖZÜM','Henüz soru eklenmedi','Yeni sorular eklendiğinde burada çözebilirsin.');
       else if(run?.type==='exam'&&!run.finished)main.innerHTML=heading(courseTitle(),'Tek tek soru çöz')+`<section class="panel"><p>Devam eden bir denemen var. İstersen denemene dönebilir veya soruları liste üzerinden çözebilirsin.</p><div class="actions">${btn('Denemeye devam et','resume')} <a class="secondary" href="${practiceHref('bank')}">Soruları listele</a> ${btn('Yeni çalışma başlat','start-quick-anyway','','secondary')}</div></section>`;
-      else if(run&&!run.finished)navigate('run');else start('quick',D.questions.map(q=>q.id));
+      else solveAll();
     }
     else if(D.noAcademy&&(page==='academy'||page==='lesson')){location.replace(practiceHref('bank'));return;}
     else if(page==='academy')academy();else if(page==='lesson')lesson(id);else if(page==='bank'||page==='about')bank();

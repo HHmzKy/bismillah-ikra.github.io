@@ -274,6 +274,22 @@ test('Deneme bitmeden soru haritası doğruluğu gizler',()=>{
   h.app.actions.finish();h.node('confirm-ok').click();h.flush();h.app.actions.review();h.flush();
   assert.match(h.html(),/1\. soru, doğru/);
 });
+test('Tek tek soru çöz, yarım küçük çalışma varken de bütün soruları açar',()=>{
+  const all=harness(published);all.nav('quick');
+  const expected=all.app.getRun().ids.join(),total=all.app.getRun().ids.length;
+  const h=harness(published);
+  h.app.actions['topic-quick'](published.topics[1].id);h.flush();
+  const small=h.app.getRun(),first=published.questions.find(q=>q.id===small.ids[0]);
+  assert.ok(small.ids.length<total);
+  h.app.actions.answer(String(first.correct));
+  h.nav('quick');h.flush();
+  const full=h.app.getRun();
+  assert.equal(full.ids.join(),expected);
+  assert.equal(full.ids[full.index],first.id);
+  assert.equal(full.answers[first.id],first.correct);
+  assert.match(h.html(),new RegExp(' / '+total+'<'));
+  h.nav('academy');h.nav('quick');assert.equal(h.app.getRun(),full);
+});
 test('Arayüz kontrolü: denemeden ayrılıp dönme, değişen cevap ve bitiş incelemesi',()=>{
   const h=harness();h.app.actions['start-exam']();h.flush();const r=h.app.getRun(),q=lookup[r.ids[0]];
   h.app.actions.answer(String((q.correct+1)%4));h.app.actions.answer(String(q.correct));assert.ok(!h.html().includes('Dört seçenekten öğren'));
