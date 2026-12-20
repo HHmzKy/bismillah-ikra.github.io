@@ -32,8 +32,8 @@
   // Her bölümün ilave dosyaları, son eklenenden başlayarak sıralanır.
   const additionalOrder = {
     'guncel-fikhi-problemler/calisma-dosyalari': [
-      'Güncel Fıkhi Problemler - Çalışma Dosyası (15 Haftalık Özetli).pdf',
-      'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası.pdf'
+      'Güncel Fıkhi Problemler – Çalışma Dosyası (Açıklamalı ve Haftalık Özetli).pdf',
+      'Güncel Fıkhi Problemler – Çalışma Dosyası (Renkli ve Şemalı).pdf'
     ],
     'islam-ticaret-hukuku/calisma-dosyalari': [
       'İslam Ticaret Hukuku 211 Soru Açıklamaları.pdf'

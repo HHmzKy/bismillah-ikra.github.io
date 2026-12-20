@@ -1634,19 +1634,17 @@ test('İslam Ticaret Hukuku 211 soru açıklamaları dosyası çalışma dosyala
   const source=fs.readFileSync('site/dersler/archive.js','utf8');
   assert.match(source,/'islam-ticaret-hukuku\/calisma-dosyalari': \[\s*'İslam Ticaret Hukuku 211 Soru Açıklamaları\.pdf'/);
 });
-test('Güncel Fıkhi Problemler sınav çalışma dosyası haftalıkların üstündedir',()=>{
-  const files=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files;
-  const record=files.find(file=>file.course==='guncel-fikhi-problemler'&&file.folder==='calisma-dosyalari'&&file.name==='Güncel Fıkhi Problemler - Sınav Çalışma Dosyası.pdf');
-  assert.ok(record?.url&&record.size>1000000);
-  assert.ok(fs.existsSync('dist'+decodeURIComponent(record.url)));
-  const source=fs.readFileSync('site/dersler/archive.js','utf8');
-  assert.match(source,/'guncel-fikhi-problemler\/calisma-dosyalari': \[\s*'Güncel Fıkhi Problemler - Çalışma Dosyası \(15 Haftalık Özetli\)\.pdf',\s*'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası\.pdf'/);
-  const summary=files.find(file=>file.course==='guncel-fikhi-problemler'&&file.folder==='calisma-dosyalari'&&file.name==='Güncel Fıkhi Problemler - Çalışma Dosyası (15 Haftalık Özetli).pdf');
-  assert.ok(summary?.url&&fs.existsSync('dist'+decodeURIComponent(summary.url)));
-});
-test('Ana sayfada sınav çalışma dosyaları çalışma dosyalarının alt satırıdır',()=>{
-  const h=harness();h.nav('home');
-  assert.match(h.html(),/<li>Çalışma dosyaları<\/li><li class="entry-sub">Sınav çalışma dosyaları<\/li>/);
+test('Güncel Fıkhi Problemler ilave çalışma dosyaları istenen adlarla haftalıkların üstündedir',()=>{
+  const names=['Güncel Fıkhi Problemler – Çalışma Dosyası (Açıklamalı ve Haftalık Özetli).pdf','Güncel Fıkhi Problemler – Çalışma Dosyası (Renkli ve Şemalı).pdf'];
+  const files=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files.filter(file=>file.course==='guncel-fikhi-problemler'&&file.folder==='calisma-dosyalari');
+  for(const name of names){
+    const record=files.find(file=>file.name===name);
+    assert.ok(record?.url&&record.size>1000000,name);
+    assert.ok(fs.existsSync('dist'+decodeURIComponent(record.url)),name);
+  }
+  assert.ok(!files.some(file=>file.name.includes('Sınav Çalışma Dosyası')||file.name.includes('15 Haftalık Özetli')));
+  const source=fs.readFileSync('site/dersler/archive.js','utf8'),start=source.indexOf("'guncel-fikhi-problemler/calisma-dosyalari'");
+  assert.ok(start>0&&source.indexOf(names[0],start)>start&&source.indexOf(names[1],start)>source.indexOf(names[0],start));
 });
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 
