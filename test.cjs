@@ -1635,7 +1635,7 @@ test('İslam Ticaret Hukuku 211 soru açıklamaları dosyası çalışma dosyala
   assert.match(source,/'islam-ticaret-hukuku\/calisma-dosyalari': \[\s*'İslam Ticaret Hukuku 211 Soru Açıklamaları\.pdf'/);
 });
 test('Güncel Fıkhi Problemler ilave çalışma dosyaları istenen adlarla haftalıkların üstündedir',()=>{
-  const names=['Güncel Fıkhi Problemler – Çalışma Dosyası (Açıklamalı ve Haftalık Özetli).pdf','Güncel Fıkhi Problemler – Çalışma Dosyası (Renkli ve Şemalı).pdf'];
+  const names=['Güncel Fıkhi Problemler – Çalışma Dosyası (Açıklamalı ve Haftalık Özetli) – Tüm Haftalar.pdf','Güncel Fıkhi Problemler – Çalışma Dosyası (Renkli ve Şemalı) – Tüm Haftalar.pdf'];
   const files=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files.filter(file=>file.course==='guncel-fikhi-problemler'&&file.folder==='calisma-dosyalari');
   for(const name of names){
     const record=files.find(file=>file.name===name);
