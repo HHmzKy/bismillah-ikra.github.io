@@ -1634,5 +1634,13 @@ test('İslam Ticaret Hukuku 211 soru açıklamaları dosyası çalışma dosyala
   const source=fs.readFileSync('site/dersler/archive.js','utf8');
   assert.match(source,/'islam-ticaret-hukuku\/calisma-dosyalari': \[\s*'İslam Ticaret Hukuku 211 Soru Açıklamaları\.pdf'/);
 });
+test('Güncel Fıkhi Problemler sınav çalışma dosyası haftalıkların üstündedir',()=>{
+  const files=JSON.parse(fs.readFileSync('dist/dersler/files.json','utf8')).files;
+  const record=files.find(file=>file.course==='guncel-fikhi-problemler'&&file.folder==='calisma-dosyalari'&&file.name==='Güncel Fıkhi Problemler - Sınav Çalışma Dosyası.pdf');
+  assert.ok(record?.url&&record.size>1000000);
+  assert.ok(fs.existsSync('dist'+decodeURIComponent(record.url)));
+  const source=fs.readFileSync('site/dersler/archive.js','utf8');
+  assert.match(source,/'guncel-fikhi-problemler\/calisma-dosyalari': \[\s*'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası\.pdf'/);
+});
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 

@@ -31,6 +31,9 @@
   const weekNumber = name => { const match = /^(\d+)\./.exec(name); return match ? Number(match[1]) : -1; };
   // Her bölümün ilave dosyaları, son eklenenden başlayarak sıralanır.
   const additionalOrder = {
+    'guncel-fikhi-problemler/calisma-dosyalari': [
+      'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası.pdf'
+    ],
     'islam-ticaret-hukuku/calisma-dosyalari': [
       'İslam Ticaret Hukuku 211 Soru Açıklamaları.pdf'
     ],
