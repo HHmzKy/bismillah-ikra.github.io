@@ -575,8 +575,18 @@
       ${examTable(examSchedule.slice(3))}
     </section>`;
   }
+  // Kapanış duyurusu: Tamam'a basan ziyaretçiye bir daha kendiliğinden açılmaz.
+  const closingNotice=document.getElementById('closing-notice'),closingNoticeKey='closing-notice-seen';
+  let closingNoticeSeen=readRaw(closingNoticeKey)==='1';
+  function dismissClosingNotice(){
+    closingNoticeSeen=true;
+    try{storage.setItem(closingNoticeKey,'1');}catch{}
+    if(closingNotice.open)closingNotice.close();
+  }
+  function showClosingNotice(){if(!closingNotice.open)closingNotice.showModal();}
   function home(){
-    main.innerHTML=`<section class="portal-intro">
+    main.innerHTML=`<button type="button" class="closing-open" data-action="closing-notice" aria-haspopup="dialog"><span class="closing-mark" aria-hidden="true">!</span><span>Site 26 Aralık’ta kapatılacaktır.</span></button>
+    <section class="portal-intro">
       <h1><span class="portal-grade">3</span>. Sınıf <em>Dersleri</em></h1>
     </section>
     <div class="entry-grid">
@@ -608,6 +618,7 @@
         </div>
       </div>
     </section>${examCalendar()}`;
+    if(!closingNoticeSeen)showClosingNotice();
   }
 
   function extraQuestionCards(){
@@ -1115,6 +1126,7 @@
     route=next;
     refreshChrome();
     const [page,id]=route.split('/');
+    if(page!=='home'&&closingNotice.open)closingNotice.close();
     if(page==='home')home();
     else if(page==='dersler')window.LessonArchive.render();
     else if(page==='sorular')chooseCourse(id);
@@ -1241,7 +1253,7 @@
     'next-prayer':(_id,target)=>{closePrayerMenu();resetPrayerImage();target.querySelector('.dua-icerik').innerHTML=prayerContent(nextPrayer());},
     'pdf-topic':(id,target)=>exportTest(weekQuestions(id),`${courseTitle(false)} - ${topics[id].name}`,target),
     'pdf-run':(id,target)=>{if(run?.finished)exportTest(run.ids.map(qid=>lookup[qid]),`${courseTitle(false)} - ${run.type==='exam'?'Deneme sınavı':'Çalışma testi'}`,target);},
-    'switch-course':openCoursePicker,
+    'switch-course':openCoursePicker,'closing-notice':showClosingNotice,
     resume:()=>{
       if(!D.weekly)return navigate('run');
       continueStudy(continuation());
@@ -1490,6 +1502,8 @@
     actions['start-exam']();
   });
   document.getElementById('theme').addEventListener('click',actions.theme);
+  document.getElementById('closing-notice-ok').addEventListener('click',dismissClosingNotice);
+  closingNotice.addEventListener('cancel',dismissClosingNotice);
   document.getElementById('confirm-cancel').addEventListener('click',()=>{document.getElementById('confirm-dialog').close();confirmAction=null;});
   document.getElementById('confirm-ok').addEventListener('click',()=>{document.getElementById('confirm-dialog').close();const fn=confirmAction;confirmAction=null;if(fn)fn();});
   document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||coursePicker.open||document.getElementById('confirm-dialog').open)return;if(route==='run'&&run&&!run.finished&&/^[1-5]$/.test(e.key)){e.preventDefault();actions.answer(String(Number(e.key)-1));}});

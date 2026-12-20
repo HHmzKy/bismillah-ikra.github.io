@@ -838,3 +838,14 @@ a.course-picker-option:hover { background: var(--accent-soft); }
   .exam-calendar .exam-day { width: clamp(62px, 17vw, 104px); }
   .exam-calendar .exam-time { width: clamp(74px, 20vw, 124px); }
 }
+
+/* Kapanış duyurusu: ana sayfadaki düğme ve açtığı pencere. */
+.closing-mark { display: grid; place-items: center; flex: none; border-radius: 50%; font: 700 28px/1 Georgia, 'Times New Roman', serif; }
+.closing-notice { max-width: 360px; padding: 30px 24px 24px; text-align: center; border: 1px solid var(--gold); border-top-width: 5px; }
+.closing-notice .closing-mark { width: 52px; height: 52px; margin: 0 auto 14px; background: var(--accent); color: var(--paper); }
+.closing-notice h2 { margin: 0 0 12px; font: 400 25px/1.25 Georgia, 'Times New Roman', serif; color: var(--accent); }
+.closing-notice p { margin: 0 0 12px; font-size: 17px; line-height: 1.55; color: var(--ink); }
+.closing-notice .primary { width: 100%; min-height: 48px; margin-top: 10px; font-size: 16px; }
+.closing-open { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 50px; padding: 9px 14px; border: 1px solid var(--gold); border-left-width: 5px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; }
+.closing-open:hover { background: var(--accent-soft); }
+.closing-open .closing-mark { width: 26px; height: 26px; background: var(--gold); color: var(--paper); font-size: 16px; }

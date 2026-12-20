@@ -1650,5 +1650,22 @@ test('Ana sayfada sınav çalışma dosyaları çalışma dosyalarının alt sat
   const h=harness();h.nav('home');
   assert.match(h.html(),/<li>Çalışma dosyaları<\/li><li class="entry-sub">Sınav çalışma dosyaları<\/li>/);
 });
+test('Kapanış duyurusu Tamam denince bir daha kendiliğinden açılmaz, düğmeyle açılır',()=>{
+  const page=fs.readFileSync('dist/index.html','utf8');
+  assert.match(page,/<strong>Site 26 Aralık’ta kapatılacaktır\.<\/strong>/);
+  assert.match(page,/<p>İndirmek istediğiniz dosyaları bu tarihten önce indirebilirsiniz\.<\/p>/);
+  const storage=fakeStorage(),first=harness(published,storage),dialog=first.node('closing-notice');
+  assert.equal(dialog.open,true);
+  assert.match(first.html(),/data-action="closing-notice"[^>]*>.*Site 26 Aralık’ta kapatılacaktır\./);
+  first.node('closing-notice-ok').click();assert.equal(dialog.open,false);
+  first.nav('sorular');first.nav('home');assert.equal(dialog.open,false);
+  first.app.actions['closing-notice']();assert.equal(dialog.open,true);
+  first.nav('sorular');assert.equal(dialog.open,false);
+  const again=harness(published,storage);
+  assert.equal(again.node('closing-notice').open,false);
+  again.app.actions['closing-notice']();assert.equal(again.node('closing-notice').open,true);
+  const ignored=harness(published,fakeStorage());ignored.nav('sorular');
+  assert.equal(ignored.node('closing-notice').open,false);assert.doesNotMatch(ignored.html(),/closing-notice/);
+});
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 
