@@ -556,7 +556,7 @@
     ['18.12.2026', 'Cuma', '18:00–18:25', 'İslam Ticaret Hukuku'],
     ['19.12.2026', 'Cumartesi', '11:00–11:25', 'Batı’da İslam Araştırmaları'],
     ['19.12.2026', 'Cumartesi', '12:00–12:25', 'Örnek Hadis Metinleri'],
-    ['25.12.2026', 'Cuma', '19:00–19:25', 'Din-Bilim İlişkisi'],
+    ['25.12.2026', 'Cuma', '20:00–20:25', 'Din-Bilim İlişkisi'],
     ['26.12.2026', 'Cumartesi', '12:00–12:25', 'Klasik ve Çağdaş İslami Dinî Akımlar'],
     ['26.12.2026', 'Cumartesi', '13:00–13:25', 'Güncel Fıkhî Problemler']
   ];
