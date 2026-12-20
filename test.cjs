@@ -1640,7 +1640,9 @@ test('Güncel Fıkhi Problemler sınav çalışma dosyası haftalıkların üst�
   assert.ok(record?.url&&record.size>1000000);
   assert.ok(fs.existsSync('dist'+decodeURIComponent(record.url)));
   const source=fs.readFileSync('site/dersler/archive.js','utf8');
-  assert.match(source,/'guncel-fikhi-problemler\/calisma-dosyalari': \[\s*'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası\.pdf'/);
+  assert.match(source,/'guncel-fikhi-problemler\/calisma-dosyalari': \[\s*'Güncel Fıkhi Problemler - Çalışma Dosyası \(15 Haftalık Özetli\)\.pdf',\s*'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası\.pdf'/);
+  const summary=files.find(file=>file.course==='guncel-fikhi-problemler'&&file.folder==='calisma-dosyalari'&&file.name==='Güncel Fıkhi Problemler - Çalışma Dosyası (15 Haftalık Özetli).pdf');
+  assert.ok(summary?.url&&fs.existsSync('dist'+decodeURIComponent(summary.url)));
 });
 test('Ana sayfada sınav çalışma dosyaları çalışma dosyalarının alt satırıdır',()=>{
   const h=harness();h.nav('home');
