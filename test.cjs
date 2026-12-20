@@ -1642,5 +1642,9 @@ test('Güncel Fıkhi Problemler sınav çalışma dosyası haftalıkların üst�
   const source=fs.readFileSync('site/dersler/archive.js','utf8');
   assert.match(source,/'guncel-fikhi-problemler\/calisma-dosyalari': \[\s*'Güncel Fıkhi Problemler - Sınav Çalışma Dosyası\.pdf'/);
 });
+test('Ana sayfada sınav çalışma dosyaları çalışma dosyalarının alt satırıdır',()=>{
+  const h=harness();h.nav('home');
+  assert.match(h.html(),/<li>Çalışma dosyaları<\/li><li class="entry-sub">Sınav çalışma dosyaları<\/li>/);
+});
 console.log(`\n${passed} test grubu geçti. Gerçek tarayıcı render testi yapılmadı.`);
 

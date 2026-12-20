@@ -624,6 +624,9 @@ a.course-picker-option:hover { background: var(--accent-soft); }
 }
 
 .entry-details li + li { margin-top: 3px; }
+/* Çalışma dosyalarının içindeki alt satır: kısa çizgi ve hafif girinti. */
+.entry-details .entry-sub { position: relative; padding-left: 1.3em; }
+.entry-details .entry-sub::before { content: "-"; position: absolute; left: .45em; }
 
 .entry-go {
   display: grid;

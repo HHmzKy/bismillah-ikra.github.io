@@ -582,7 +582,7 @@
     <div class="entry-grid">
       <a class="entry-card" href="#dersler">
         <h2>Ders <span>Dosyaları</span></h2>
-        <ul class="entry-details"><li>Ders notları</li><li>Çalışma dosyaları</li></ul>
+        <ul class="entry-details"><li>Ders notları</li><li>Çalışma dosyaları</li><li class="entry-sub">Sınav çalışma dosyaları</li></ul>
         <span class="entry-go" aria-hidden="true">${icon('arrow')}</span>
       </a>
       <a class="entry-card entry-card-questions" href="#sorular">
