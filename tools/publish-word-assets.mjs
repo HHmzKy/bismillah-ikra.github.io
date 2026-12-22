@@ -6,7 +6,7 @@ import { join } from 'node:path';
 // Never delete or overwrite an asset: the currently published site may use it.
 const token = process.env.GITHUB_TOKEN;
 const repository = process.env.GITHUB_REPOSITORY;
-if (!token || repository !== 'bismillah-ikra/bismillah-ikra.github.io') throw new Error('GitHub release credentials are missing or the repository is unexpected.');
+if (!token || repository !== 'HHmzKy/bismillah-ikra.github.io') throw new Error('GitHub release credentials are missing or the repository is unexpected.');
 const api = `https://api.github.com/repos/${repository}`;
 const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'lesson-word-archive' };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
