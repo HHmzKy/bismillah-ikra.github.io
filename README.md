@@ -20,4 +20,6 @@ PDF’yi `pdf-archive/<ders>/<ders-notlari veya calisma-dosyalari>/` altına ekl
 
 ## Yayın
 
-`main` dalına gönderilen değişiklikler GitHub Actions ile derlenir ve testler geçince GitHub Pages’te yayınlanır. İlerlemeyi [Actions sayfasından](https://github.com/bismillah-ikra/bismillah-ikra.github.io/actions) izleyebilirsin.
+`main` dalına gönderilen değişiklikler GitHub Actions ile derlenir ve testler geçince GitHub Pages’te yayınlanır. İlerlemeyi [Actions sayfasından](https://github.com/bismillah-ikra/bismillah-ikra.github.io/actions) izleyebilirsin. 
+
+ ##
